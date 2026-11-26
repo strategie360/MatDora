@@ -87,7 +87,7 @@
     const win = f.contentWindow, doc = f.contentDocument;
     await win.document.fonts?.ready;
     await win.refresh();
-    check(g, "les 13 slides sont dans la rotation", win.deck.count === 13, win.deck.ids.join(", "));
+    check(g, "les 15 slides sont dans la rotation", win.deck.count === 15, win.deck.ids.join(", "));
     const imgs = await imagesReady(doc);
     check(g, "script chargé (diaporama prêt)", typeof win.deck === "object");
     if (typeof win.deck !== "object") return;
@@ -333,7 +333,7 @@
     const tw = tv.contentWindow, td = tv.contentDocument;
     tw.deck.pause(true);
     await tw.refresh();
-    check(g, "écran : 13 slides avec les données", tw.deck.ids.join() === "dora,pause,jira,rdv,happiness,photos,lunch,outing,games,birthday,vacation,news,cemetery", tw.deck.ids.join());
+    check(g, "écran : 15 slides avec les données", tw.deck.ids.join() === "dora,pause,jira,rdv,happiness,photos,creations,lunch,outing,games,birthday,vacation,news,comeback,cemetery", tw.deck.ids.join());
     check(g, "happiness : titre de l'event affiché", td.getElementById("happy-title").textContent.indexOf("apéro") !== -1, td.getElementById("happy-title").textContent);
     check(g, "happiness : compte à rebours affiché", /^dans \d/.test(td.getElementById("happy-in").textContent), td.getElementById("happy-in").textContent);
     const lunchRows = () => [...td.querySelectorAll("#lunch-list .lunch-name")].map(n => n.textContent.trim());
@@ -482,12 +482,12 @@
     const aw = adm.contentWindow, ad = adm.contentDocument;
     await adminLogin(aw, ad);
     check(g, "dashboard : mode démo indiqué", ad.getElementById("mode").textContent === "Mode démo (#mock)");
-    check(g, "dashboard : 13 slides listées", ad.querySelectorAll("#slides-list .row").length === 13);
+    check(g, "dashboard : 15 slides listées", ad.querySelectorAll("#slides-list .row").length === 15);
     ad.getElementById("slide-jira").click();
     ad.getElementById("slides-save").click();
     await sleep(400);
     await tw.refresh();
-    check(g, "dashboard → écran : slide décochée retirée", tw.deck.ids.indexOf("jira") === -1 && tw.deck.count === 12, tw.deck.ids.join());
+    check(g, "dashboard → écran : slide décochée retirée", tw.deck.ids.indexOf("jira") === -1 && tw.deck.count === 14, tw.deck.ids.join());
 
     ad.querySelector('[data-tab="pauses"]').click();
     check(g, "dashboard : onglet Pauses s'ouvre", !ad.getElementById("tab-pauses").hidden && ad.getElementById("tab-slides").hidden);
@@ -1226,12 +1226,12 @@
     submit("news-form");
     await waitFor(() => ad.getElementById("toast").textContent === "Annonce de Hugo modifiée.");
     const saved = (await tw.MatDoraStore.getSettings()).teamNews;
-    check(g, "dashboard : annonce modifiée, pas dupliquée", saved.length === 5 && saved.filter(n => n.name === "Hugo").length === 1 && saved.filter(n => n.name === "Hugo")[0].type === "cdi");
+    check(g, "dashboard : annonce modifiée, pas dupliquée", saved.length === 6 && saved.filter(n => n.name === "Hugo").length === 1 && saved.filter(n => n.name === "Hugo")[0].type === "cdi");
 
     // Onglet Départs
     [...ad.querySelectorAll("#tabs [data-tab], [role=tab]")].filter(b => b.dataset.tab === "departures")[0].click();
     const depRows = () => [...ad.querySelectorAll("#dep-list .row")];
-    check(g, "dashboard : onglet Départs, avec les 2 exemples", !ad.getElementById("tab-departures").hidden && depRows().length === 2 && depRows().every(r => r.querySelector(".badge.done")));
+    check(g, "dashboard : onglet Départs, avec les 3 exemples (dont Thomas revenu)", !ad.getElementById("tab-departures").hidden && depRows().length === 3 && depRows().filter(r => r.querySelector(".badge.done")).length === 2 && depRows().some(r => r.textContent.indexOf("Thomas") !== -1 && r.textContent.indexOf("de retour ✨") !== -1));
     check(g, "dashboard : départs au mois, sans poste", ad.getElementById("dep-month").type === "month" && !ad.getElementById("dep-role") && !ad.querySelector("#tab-departures [id*=role]"));
     const thisMonth = tw.MatDoraStore.today().slice(0, 7);
     ad.getElementById("dep-name").value = "Nina";
@@ -1239,7 +1239,7 @@
     ad.getElementById("dep-month").dispatchEvent(new aw.Event("input"));
     check(g, "dashboard : aperçu « à partir de <mois suivant> »", ad.getElementById("dep-preview").textContent.indexOf("Nina rejoint « Ils nous ont quittés » à partir de") !== -1, ad.getElementById("dep-preview").textContent);
     submit("dep-form");
-    await waitFor(() => depRows().length === 3);
+    await waitFor(() => depRows().length === 4);
     const nina = (await tw.MatDoraStore.getSettings()).teamNews.filter(n => n.name === "Nina")[0];
     check(g, "dashboard : départ enregistré au mois, sans date ni poste", nina && nina.type === "depart" && nina.month === thisMonth && !nina.date && !nina.role);
     check(g, "dashboard : départ du mois en cours marqué « à partir de … »", depRows().some(r => r.textContent.indexOf("Nina") !== -1 && r.querySelector(".badge.soon")));
@@ -1582,6 +1582,212 @@
     f.remove();
   }
 
+  // Le retour d'un ancien : il sort du cimetière, avec une animation pendant 14 jours
+  async function testComeback() {
+    const g = "le retour";
+    localStorage.removeItem("matdora-demo");
+    const tv = await load("../index.html#mock", 1280, 720);
+    const tw = tv.contentWindow, td = tv.contentDocument, S = tw.MatDoraStore;
+    tw.deck.pause(true);
+    await tw.refresh();
+    const at = x => new tw.Date(x);
+    const txt = id => td.getElementById(id).textContent;
+    check(g, "démo : Thomas est revenu, slide « Le retour » avant le cimetière", tw.deck.ids.indexOf("comeback") === tw.deck.ids.indexOf("cemetery") - 1 && tw.comebacks(new tw.Date()).map(n => n.name).join() === "Exemple : Thomas");
+    check(g, "démo : Thomas n'est plus au cimetière", !tw.departed(new tw.Date()).some(n => n.name === "Exemple : Thomas") && tw.departed(new tw.Date()).length === 2);
+    tw.eval('teamNews = [' +
+      '{ id: "a", type: "depart", name: "Hugo Martin", month: "2025-03", back: "2026-11-24", photo: "../img/1.jpg" },' +
+      '{ id: "b", type: "depart", name: "Zoé", month: "2025-01", back: "2026-12-10" },' +
+      '{ id: "c", type: "depart", name: "Paul", month: "2025-05" }]; backKey = ""; ripKey = ""');
+    const names = d => tw.comebacks(at(d)).map(n => n.name).join();
+    check(g, "affiché du jour du retour, pendant 14 jours", names("2026-11-23T10:00:00") === "" && names("2026-11-24T08:00:00") === "Hugo Martin" && names("2026-12-07T20:00:00") === "Hugo Martin" && names("2026-12-08T08:00:00") === "");
+    check(g, "cimetière : Hugo en sort dès son retour, Zoé y reste jusqu'au sien", tw.departed(at("2026-11-23T10:00:00")).map(n => n.name).join() === "Paul,Hugo Martin,Zoé" && tw.departed(at("2026-11-26T10:00:00")).map(n => n.name).join() === "Paul,Zoé" && tw.departed(at("2026-12-10T10:00:00")).map(n => n.name).join() === "Paul");
+    tw.renderComeback(at("2026-11-24T10:00:00"));
+    check(g, "un retour : « Hugo Martin est de retour ! », aujourd'hui", txt("back-title") === "Hugo Martin est de retour !" && td.querySelectorAll("#back-stage .riser").length === 1 && td.querySelector(".rise-when").textContent === "de retour aujourd'hui !");
+    check(g, "animation : tombe, trou, halo et photo qui sort", !!td.querySelector(".rise-slab") && !!td.querySelector(".rise-hole") && !!td.querySelector(".rise-glow") && td.querySelector(".rise-face img").getAttribute("src") === "../img/1.jpg");
+    tw.deck.show(tw.deck.ids.indexOf("comeback"));
+    await sleep(100);
+    check(g, "animation : la photo monte de la tombe (slide active)", /riseUp/.test(tw.getComputedStyle(td.querySelector(".rise-face")).animationName) && /slabFall/.test(tw.getComputedStyle(td.querySelector(".rise-slab")).animationName));
+    tw.eval('backKey = ""'); tw.renderComeback(at("2026-11-27T10:00:00"));
+    check(g, "les jours suivants : « de retour depuis le 24 novembre »", td.querySelector(".rise-when").textContent === "de retour depuis le 24 novembre");
+    tw.eval('teamNews.push({ id: "d", type: "depart", name: "Léa", month: "2025-02", back: "2026-11-25" }); backKey = ""');
+    tw.renderComeback(at("2026-11-26T10:00:00"));
+    check(g, "deux retours : « Ils sont de retour ! », le plus récent d'abord", txt("back-title") === "Ils sont de retour !" && [...td.querySelectorAll(".rise-name")].map(n => n.textContent).join() === "Léa,Hugo Martin" && td.querySelectorAll(".riser")[0].querySelector(".rise-face").textContent === "L");
+    for (const [w, h] of [[1920, 1080], [1280, 720], [375, 667]]) {
+      tv.width = w; tv.height = h;
+      await sleep(250);
+      tw.eval('teamNews = ' + JSON.stringify(["Alexandre Dupont-Martin", "Zoé", "Paul", "Léa"].map((n, i) => ({ id: "x" + i, type: "depart", name: n, month: "2025-01", back: "2026-11-2" + i }))) + '; backKey = ""');
+      tw.renderComeback(at("2026-11-26T10:00:00"));
+      check(g, `4 retours : tout tient à l'écran (${w}×${h})`, td.querySelectorAll(".riser").length === 4 && fitsBox(td.getElementById("back-inner")));
+    }
+    tv.width = 1280; tv.height = 720;
+    await sleep(200);
+    // Dashboard : date de retour
+    await tw.refresh();
+    const adm = await load("../admin.html#mock,departures", 1280, 900);
+    const aw = adm.contentWindow, ad = adm.contentDocument;
+    await adminLogin(aw, ad);
+    check(g, "dashboard : champ « Revenu(e) le »", ad.getElementById("dep-back").type === "date" && !!ad.querySelector('label[for="dep-back"]'));
+    const marcRow = [...ad.querySelectorAll("#dep-list .row")].filter(r => r.textContent.indexOf("Marc") !== -1)[0];
+    [...marcRow.querySelectorAll("button")].filter(b => b.textContent === "Modifier")[0].click();
+    ad.getElementById("dep-back").value = S.today();
+    ad.getElementById("dep-back").dispatchEvent(new aw.Event("change"));
+    check(g, "dashboard : aperçu « est de retour ! »", ad.getElementById("dep-preview").textContent.indexOf("Exemple : Marc est de retour !") !== -1, ad.getElementById("dep-preview").textContent);
+    ad.getElementById("dep-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => ad.getElementById("toast").textContent === "Départ de Exemple : Marc modifié.");
+    check(g, "dashboard : retour enregistré, badge « de retour »", (await S.getSettings()).teamNews.filter(n => n.name === "Exemple : Marc")[0].back === S.today() && [...ad.querySelectorAll("#dep-list .row")].some(r => r.textContent.indexOf("Marc") !== -1 && r.textContent.indexOf("de retour ✨") !== -1));
+    await tw.refresh();
+    check(g, "écran : Marc sort du cimetière et apparaît dans « Le retour »", tw.comebacks(new tw.Date()).some(n => n.name === "Exemple : Marc") && !tw.departed(new tw.Date()).some(n => n.name === "Exemple : Marc"));
+    adm.remove();
+    tv.remove();
+    localStorage.removeItem("matdora-demo");
+  }
+
+  // Nos créations : promenade dans une galerie de musée
+  async function testMuseum() {
+    const g = "nos créations";
+    localStorage.removeItem("matdora-demo");
+    const tv = await load("../index.html#mock", 1280, 720);
+    const tw = tv.contentWindow, td = tv.contentDocument, S = tw.MatDoraStore;
+    tw.deck.pause(true);
+    tw.autoMuseum = false;
+    await tw.refresh();
+    const arts = () => [...td.querySelectorAll("#museum-hall .artwork")];
+    const center = () => td.querySelector("#museum-hall .artwork.center");
+    check(g, "démo : la slide est là, juste après les photos", tw.deck.ids.indexOf("creations") === tw.deck.ids.indexOf("photos") + 1);
+    check(g, "3 œuvres : les 3 dans la galerie, une au centre", arts().length === 3 && td.querySelectorAll("#museum-hall .artwork.center").length === 1);
+    check(g, "cadre doré, passe-partout et cartel", !!center().querySelector(".art-frame .art-mat img") && /Exemple/.test(center().querySelector(".cartel b").textContent));
+    check(g, "côtés : de biais (rotateY), en retrait", arts().filter(a => !a.classList.contains("center")).every(a => /rotateY\((-)?42deg\)/.test(a.style.transform) && /translateZ\(-300px\)/.test(a.style.transform)));
+    const firstCenter = center().querySelector(".cartel b").textContent;
+    check(g, "on avance d'une œuvre", tw.museumStep() && center().querySelector(".cartel b").textContent !== firstCenter);
+    tw.eval('creations = ' + JSON.stringify(Array.from({ length: 8 }, (_, k) => ({ id: "m" + k, url: "../img/" + (1 + k % 3) + ".jpg?" + k, title: k === 2 ? "" : "Œuvre " + k, author: k === 1 ? "Hugo" : "", created: "2026-11-0" + (k + 1) + "T10:00:00Z" }))) + '; museumPos = 0');
+    tw.renderMuseum();
+    const visible = () => arts().filter(a => Number(a.style.opacity) > 0);
+    check(g, "8 œuvres : 5 visibles, 1 qui entre et 1 qui sort, prêtes", arts().length === 7 && visible().length === 5);
+    check(g, "cartel : titre, artiste ; « Sans titre » sinon", center().querySelector(".cartel b").textContent === "Œuvre 0" && arts().some(a => a.querySelector(".cartel").textContent.indexOf("par Hugo") !== -1) && arts().some(a => a.querySelector(".cartel b").textContent === "Sans titre"));
+    const seen = new Set();
+    for (let k = 0; k < 10; k++) { seen.add(center().querySelector(".cartel b").textContent); tw.museumStep(); }
+    check(g, "promenade : toutes les œuvres passent au centre, en boucle", seen.size === 8 && arts().length === 7 && visible().length === 5);
+    tw.deck.show(tw.deck.ids.indexOf("dora"));
+    check(g, "rien ne bouge hors de la slide", !tw.museumShown());
+    tw.deck.show(tw.deck.ids.indexOf("creations"));
+    check(g, "ça repart quand la slide revient", tw.museumShown() || td.hidden);
+    tv.remove();
+
+    // Silk (#simple) : fondu simple, pas de 3D
+    const sv = await load("../index.html#mock,simple", 1280, 720);
+    const sw = sv.contentWindow, sd = sv.contentDocument;
+    sw.deck.pause(true);
+    sw.autoMuseum = false;
+    await sw.refresh();
+    const sarts = [...sd.querySelectorAll("#museum-hall .artwork")];
+    check(g, "Silk : une seule œuvre visible, sans 3D", sarts.filter(a => Number(a.style.opacity) > 0).length === 1 && sarts.every(a => a.style.transform === "translate(-50%, -50%)"));
+    sv.remove();
+
+    // Dashboard : ajouter, modifier, retirer
+    localStorage.removeItem("matdora-demo");
+    const tv2 = await load("../index.html#mock", 1280, 720);
+    const tw2 = tv2.contentWindow;
+    tw2.autoMuseum = false;
+    await tw2.refresh();
+    const adm = await load("../admin.html#mock,creations", 1280, 900);
+    const aw = adm.contentWindow, ad = adm.contentDocument;
+    await adminLogin(aw, ad);
+    const rows = () => [...ad.querySelectorAll("#creation-list .row")];
+    check(g, "dashboard : onglet Créations, 3 œuvres", !ad.getElementById("tab-creations").hidden && rows().length === 3);
+    const c = document.createElement("canvas");
+    c.width = 400; c.height = 300;
+    c.getContext("2d").fillRect(0, 0, 400, 300);
+    const png = await new Promise(r => c.toBlob(r, "image/png"));
+    const gifBytes = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), ch => ch.charCodeAt(0));
+    const dt = new aw.DataTransfer();
+    dt.items.add(new aw.File([png], "montage.png", { type: "image/png" }));
+    dt.items.add(new aw.File([gifBytes], "meme.gif", { type: "image/gif" }));
+    ad.getElementById("creation-files").files = dt.files;
+    ad.getElementById("creation-files").dispatchEvent(new aw.Event("change"));
+    ad.getElementById("creation-title").value = "Le meme du lundi";
+    ad.getElementById("creation-author").value = "Hugo";
+    ad.getElementById("creation-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => rows().length === 5, 6000);
+    const saved = (await S.getSettings ? (await tw2.MatDoraStore.getSettings()) : null).creations;
+    const mine = saved.filter(x => x.title === "Le meme du lundi");
+    check(g, "dashboard : 2 créations ajoutées, titre et artiste", mine.length === 2 && mine.every(x => x.author === "Hugo" && x.created));
+    check(g, "dashboard : le GIF reste un GIF (animé), l'image est réduite en JPEG", mine.some(x => x.url.indexOf("data:image/gif") === 0) && mine.some(x => x.url.indexOf("data:image/jpeg") === 0));
+    await tw2.refresh();
+    check(g, "écran : les nouvelles œuvres sont dans la galerie, les plus récentes d'abord", tw2.eval("creations").length === 5 && tw2.eval("creations")[0].title === "Le meme du lundi");
+    // Modifier
+    const row = rows().filter(r => r.textContent.indexOf("Exemple : Sourire officiel") !== -1)[0];
+    [...row.querySelectorAll("button")].filter(b => b.textContent === "Modifier")[0].click();
+    check(g, "dashboard : modifier montre l'œuvre et remplit le formulaire", !ad.getElementById("creation-current").hidden && ad.getElementById("creation-title").value === "Exemple : Sourire officiel");
+    ad.getElementById("creation-author").value = "Dounia";
+    ad.getElementById("creation-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => ad.getElementById("toast").textContent === "Création modifiée.");
+    const all = (await tw2.MatDoraStore.getSettings()).creations;
+    check(g, "dashboard : modifiée, pas dupliquée", all.length === 5 && all.filter(x => x.title === "Exemple : Sourire officiel").length === 1 && all.filter(x => x.title === "Exemple : Sourire officiel")[0].author === "Dounia");
+    while (ad.querySelector("#creation-list .btn.danger")) {
+      const b = ad.querySelector("#creation-list .btn.danger");
+      const before = rows().length;
+      b.click(); b.click();
+      await waitFor(() => rows().length === before - 1);
+    }
+    await tw2.refresh();
+    check(g, "plus de création : plus de slide", tw2.deck.ids.indexOf("creations") === -1);
+    adm.remove();
+    tv2.remove();
+    localStorage.removeItem("matdora-demo");
+  }
+
+  // Resto fixe certains jours (ex. jeudi = Aloha Poke) et rappel pour commander
+  async function testFixedLunch() {
+    const g = "resto fixe (Aloha Poke)";
+    localStorage.removeItem("matdora-demo");
+    const tv = await load("../index.html#mock", 1920, 1080);
+    const tw = tv.contentWindow, td = tv.contentDocument, S = tw.MatDoraStore;
+    tw.deck.pause(true);
+    await tw.refresh();
+    const at = x => new tw.Date(x);
+    const txt = id => td.getElementById(id).textContent;
+    const THU = "2030-01-10", THU2 = "2030-01-17", FRI = "2030-01-11";
+    await S.saveSetting("fixedLunch", { 4: { restoId: "r2", reminder: "Commande ton poke avant 11h !" } });
+    let d = await S.lunch(THU);
+    const fx = S.fixedFor((await S.getSettings()).fixedLunch, THU, d.candidates);
+    check(g, "jeudi : le resto fixe (Sushi), avec son rappel", fx && fx.resto.name === "Exemple : Sushi" && fx.reminder === "Commande ton poke avant 11h !" && fx.dayName === "jeudi");
+    check(g, "vendredi : pas de resto fixe", S.fixedFor((await S.getSettings()).fixedLunch, FRI, (await S.lunch(FRI)).candidates) === null);
+    check(g, "rappel par défaut si vide", S.fixedFor({ 4: { restoId: "r2", reminder: "" } }, THU, d.candidates).reminder === "Pense à passer ta commande !");
+    const drawn = await S.ensureDraw(THU, at(THU + "T11:30:00"));
+    check(g, "11:30 : le tirage du jeudi, c'est le resto fixe", drawn && drawn.name === "Exemple : Sushi");
+    // Fermé / pas dispo : retour au tirage au sort
+    await S.saveSetting("fixedLunch", { 4: { restoId: "r4" } });
+    d = await S.lunch(THU2);
+    check(g, "resto fixe « Pas dispo » : pas de resto fixe", S.fixedFor((await S.getSettings()).fixedLunch, THU2, d.candidates) === null);
+    const drawn2 = await S.ensureDraw(THU2, at(THU2 + "T11:30:00"));
+    check(g, "… et tirage au sort normal parmi les restos ouverts", drawn2 && drawn2.name !== "Exemple : Brasserie" && d.candidates.some(r => r.name === drawn2.name));
+    // Écran : affiché dès le matin avec le rappel, jusqu'à midi
+    d = await S.lunch(THU);
+    const data = Object.assign({}, d, { draw: null, fixed: S.fixedFor({ 4: { restoId: "r2", reminder: "Commande ton poke avant 11h !" } }, THU, d.candidates) });
+    tw.renderLunch(data, at(THU + "T09:30:00"));
+    check(g, "écran 09:30 : « Le jeudi, c'est » Sushi, avec le rappel", txt("draw-label") === "📌 Le jeudi, c'est" && txt("draw-name") === "Exemple : Sushi" && !td.getElementById("draw-note").hidden && txt("draw-note") === "📲 Commande ton poke avant 11h !", `${txt("draw-label")} / ${txt("draw-name")} / ${txt("draw-note")}`);
+    tw.renderLunch(Object.assign({}, data, { draw: { name: "Exemple : Sushi", restaurant_id: "r2" } }), at(THU + "T12:30:00"));
+    check(g, "écran 12:30 : toujours Sushi, plus de rappel", txt("draw-name") === "Exemple : Sushi" && td.getElementById("draw-note").hidden);
+    tw.renderLunch(Object.assign({}, data, { draw: { name: "Exemple : Pizzeria", restaurant_id: "r1" } }), at(THU + "T11:40:00"));
+    check(g, "relancé sur un autre resto : tirage normal, pas de rappel", txt("draw-label") === "🎲 Resto du jour · tiré au sort" && txt("draw-name") === "Exemple : Pizzeria" && td.getElementById("draw-note").hidden);
+    // Dashboard
+    await S.saveSetting("fixedLunch", {});
+    const adm = await load("../admin.html#mock,lunch", 1280, 900);
+    const aw = adm.contentWindow, ad = adm.contentDocument;
+    await adminLogin(aw, ad);
+    await waitFor(() => ad.getElementById("fixed-resto-4") && ad.getElementById("fixed-resto-4").options.length === 5);
+    check(g, "dashboard : un choix par jour, lundi → vendredi", [1, 2, 3, 4, 5].every(k => ad.getElementById("fixed-resto-" + k) && ad.querySelector(`label[for="fixed-note-${k}"]`)) && !ad.getElementById("fixed-resto-6"));
+    ad.getElementById("fixed-resto-4").value = "r2";
+    ad.getElementById("fixed-note-4").value = "Commande ton Aloha Poke !";
+    ad.getElementById("fixed-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => ad.getElementById("toast").textContent === "Restos fixes enregistrés.");
+    const fl = (await S.getSettings()).fixedLunch;
+    check(g, "dashboard : resto fixe du jeudi enregistré", fl[4] && fl[4].restoId === "r2" && fl[4].reminder === "Commande ton Aloha Poke !" && Object.keys(fl).length === 1);
+    adm.remove();
+    tv.remove();
+    localStorage.removeItem("matdora-demo");
+  }
+
   // Page de diagnostic pour les navigateurs de TV (iiyama…)
   async function testTvPage() {
     const g = "page test-tv";
@@ -1811,6 +2017,9 @@
       await testNews();
       await testOuting();
       await testGames();
+      await testComeback();
+      await testMuseum();
+      await testFixedLunch();
       await testTvPage();
       await testAccess();
       localStorage.removeItem("matdora-demo");

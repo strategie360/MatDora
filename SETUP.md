@@ -85,3 +85,15 @@ Si la Fire TV s'endort quand même :
   adb shell settings put secure sleep_timeout 0
   adb shell settings put system screen_off_timeout 2147483647
   ```
+
+## GIF animés (slide « Nos créations »)
+
+Pour que les GIF restent animés, le stockage doit les accepter. Dans Supabase → SQL Editor, lance une fois :
+
+```sql
+update storage.buckets
+set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+where id = 'photos';
+```
+
+Sans ça, un GIF est envoyé comme une image fixe (la première image du GIF).

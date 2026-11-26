@@ -655,6 +655,8 @@
   .draw-label { font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: clamp(.65rem, 1.5vh, .8rem); color: #b3261e; margin-top: 6px; }
   .draw-name { font-family: var(--display); font-weight: 400; font-size: calc(clamp(1.5rem, min(4.2vw, 6.6vh), 3.2rem) * var(--scale, 1)); line-height: 1.05; margin-top: 4px; overflow-wrap: anywhere; }
   .draw.waiting .draw-name { font-size: calc(clamp(1.1rem, min(3vw, 4.4vh), 2rem) * var(--scale, 1)); color: #8a5a50; }
+  /* Resto fixe du jour (ex. jeudi = Aloha Poke) : rappel pour commander */
+  .draw-note { margin-top: 8px; padding: 6px 14px; border-radius: 999px; background: #b3261e; color: #ffffff; font-weight: 800; font-size: calc(clamp(.8rem, 2vh, 1.05rem) * var(--scale, 1)); }
   .draw-reroll {
     margin-top: clamp(8px, 1.6vh, 14px);
     font: inherit;
@@ -1072,6 +1074,68 @@
     .out-menu img { max-height: calc(36vh * var(--scale, 1)); }
   }
 
+  /* ---------- Nos créations : on se promène dans une galerie de musée ---------- */
+  body[data-tone="museum"] .seg { background: rgba(255, 255, 255, .2); }
+  body[data-tone="museum"] .seg i { background: #d4af37; }
+  .s-museum { background: linear-gradient(#3b302a 0%, #5a493f 64%, #2d2119 64%, #1c140f 100%); color: #f5efe6; overflow: hidden; }
+  .museum-wall, .museum-floor { position: absolute; left: 0; right: 0; transition: background-position 1.6s ease-in-out; }
+  .museum-wall { top: 0; height: 64%; background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 3px, transparent 3px 240px), linear-gradient(transparent 92%, rgba(0, 0, 0, .25)); }
+  .museum-floor { bottom: 0; height: 36%; background-image: repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 3px, transparent 3px 140px), linear-gradient(#4a3424, #241a13); }
+  .museum-head { position: absolute; top: 2.4vh; left: 0; right: 0; z-index: 30; text-align: center; }
+  .museum-head .eyebrow { color: #d4af37; }
+  .museum-head h2 { margin: 4px 0 0; color: #ffffff; font-size: clamp(1.5rem, min(4.2vw, 6.6vh), 3.2rem); }
+  .museum-hall { position: absolute; left: 0; right: 0; top: 13vh; bottom: 5vh; overflow: hidden; perspective: 1400px; }
+  .artwork { position: absolute; left: 50%; top: 47%; text-align: center; transition: transform 1.6s ease-in-out, opacity 1.6s ease-in-out; }
+  /* cône de lumière au-dessus de l'œuvre */
+  .artwork::before { content: ""; position: absolute; left: 50%; top: -16vh; width: 44vw; height: 84vh; margin-left: -22vw; background: radial-gradient(ellipse at 50% 0%, rgba(255, 240, 200, .26), transparent 62%); pointer-events: none; z-index: -1; opacity: 0; transition: opacity 1.6s ease-in-out; }
+  .artwork.center::before { opacity: 1; }
+  .artwork .art-frame { display: inline-block; padding: 1.4vh; background: linear-gradient(135deg, #7a5e16, #e6c65c 28%, #a7832a 52%, #f1d77a 78%, #7a5e16); box-shadow: 0 2.4vh 4vh rgba(0, 0, 0, .6), inset 0 0 0 3px rgba(0, 0, 0, .25); }
+  .artwork .art-mat { padding: 1.4vh; background: #f8f4ea; }
+  .artwork img { display: block; max-width: 36vw; max-height: 47vh; }
+  .artwork .cartel { display: block; width: max-content; max-width: 30vw; margin: 2vh auto 0; padding: .8vh 1.4vw; background: #f8f4ea; color: #2b211a; border-radius: 3px; box-shadow: 0 .6vh 1.2vh rgba(0, 0, 0, .4); }
+  .cartel b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(.85rem, 2.3vh, 1.35rem); line-height: 1.15; overflow-wrap: anywhere; }
+  .cartel span { display: block; margin-top: 2px; color: #6b5a4a; font-weight: 700; font-size: clamp(.65rem, 1.6vh, .9rem); }
+  .simple .artwork { transition: opacity .8s linear; }
+  @media (max-aspect-ratio: 1/1) {
+    .artwork img { max-width: 70vw; max-height: 44vh; }
+    .artwork .cartel { max-width: 70vw; }
+  }
+
+  /* ---------- Le retour : un ancien sort de sa tombe ---------- */
+  .s-back .inner { max-width: 1280px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .back-wrap { width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .back-head { text-align: center; }
+  .back-head .eyebrow { color: #ffd27a; }
+  .back-head h2 { margin: 6px 0 0; color: #ffffff; font-size: calc(clamp(1.8rem, min(5vw, 8vh), 3.6rem) * var(--scale, 1)); }
+  .back-sub { margin: 6px 0 0; color: #c5cae9; font-weight: 700; font-size: calc(clamp(.9rem, 2.2vh, 1.15rem) * var(--scale, 1)); }
+  .back-stage { display: flex; flex-wrap: wrap; justify-content: center; margin-top: calc(18px * var(--scale, 1)); }
+  .riser { width: calc(240px * var(--scale, 1)); margin: 0 calc(14px * var(--scale, 1)) calc(10px * var(--scale, 1)); text-align: center; }
+  .rise-zone { position: relative; height: calc(240px * var(--scale, 1)); }
+  .rise-glow { position: absolute; left: 50%; bottom: calc(10px * var(--scale, 1)); width: calc(240px * var(--scale, 1)); height: calc(240px * var(--scale, 1)); margin-left: calc(-120px * var(--scale, 1)); border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 140, .7), rgba(255, 226, 140, 0) 65%); }
+  .rise-face { position: absolute; left: 50%; bottom: calc(42px * var(--scale, 1)); width: calc(124px * var(--scale, 1)); height: calc(124px * var(--scale, 1)); margin-left: calc(-62px * var(--scale, 1)); box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 4px solid #fff3c4; box-shadow: 0 0 30px rgba(255, 226, 140, .9); background: #6c737d; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: calc(2.6rem * var(--scale, 1)); }
+  .rise-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .rise-hole { position: absolute; left: 50%; bottom: calc(18px * var(--scale, 1)); width: calc(176px * var(--scale, 1)); height: calc(42px * var(--scale, 1)); margin-left: calc(-88px * var(--scale, 1)); border-radius: 50%; background: radial-gradient(ellipse, #07090c 52%, #3b2a1e 74%, rgba(59, 42, 30, 0) 76%); }
+  .rise-slab { position: absolute; left: calc(2px * var(--scale, 1)); bottom: calc(24px * var(--scale, 1)); width: calc(72px * var(--scale, 1)); height: calc(98px * var(--scale, 1)); box-sizing: border-box; padding-top: calc(16px * var(--scale, 1)); border-radius: 50% 50% 6px 6px / 30% 30% 6px 6px; background: linear-gradient(#b8bec6, #8d949e); color: #4a5059; font-family: var(--display); font-size: calc(.8rem * var(--scale, 1)); letter-spacing: .1em; transform-origin: 15% 100%; box-shadow: 0 10px 18px -10px rgba(0, 0, 0, .8); }
+  .rise-zone::before, .rise-zone::after { content: "✨"; position: absolute; font-size: calc(1.6rem * var(--scale, 1)); opacity: 0; }
+  .rise-zone::before { left: 18%; top: 8%; }
+  .rise-zone::after { right: 14%; top: 26%; }
+  .rise-name { font-family: var(--display); color: #ffffff; line-height: 1.1; overflow-wrap: anywhere; font-size: calc(clamp(1.3rem, min(3.4vw, 5vh), 2.2rem) * var(--scale, 1)); }
+  .rise-when { margin-top: 4px; color: #ffd27a; font-weight: 800; font-size: calc(clamp(.8rem, 2vh, 1rem) * var(--scale, 1)); }
+  .slide.active .rise-glow { animation: glowIn 2s ease .5s both, glowPulse 2.4s ease-in-out 2.5s infinite alternate; }
+  .slide.active .rise-face { animation: riseUp 2.4s cubic-bezier(.2, .8, .3, 1) .7s both, floaty 2.6s ease-in-out 3.1s infinite alternate; }
+  .slide.active .rise-slab { animation: slabFall .9s cubic-bezier(.5, 0, .75, 0) .2s both; }
+  .slide.active .rise-zone::before { animation: twinkle 1.6s ease-in-out 2.4s infinite alternate; }
+  .slide.active .rise-zone::after { animation: twinkle 1.9s ease-in-out 2.9s infinite alternate; }
+  @keyframes glowIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes glowPulse { from { opacity: 1; } to { opacity: .55; } }
+  @keyframes riseUp { 0% { opacity: 0; transform: translateY(85%) scale(.7); } 35% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes floaty { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+  @keyframes slabFall { from { transform: rotate(0deg); } to { transform: rotate(-34deg) translateX(-12%); } }
+  @keyframes twinkle { from { opacity: 0; } to { opacity: 1; } }
+  /* Silk : opacité seulement */
+  .simple .slide.active .rise-face { animation: glowIn 1.2s ease .5s both; }
+  .simple .slide.active .rise-slab { animation: none; transform: rotate(-34deg); }
+
   body[data-tone="rip"] .seg { background: rgba(255, 255, 255, .18); }
   body[data-tone="rip"] .seg i { background: #ffd27a; }
   .s-rip {
@@ -1344,6 +1408,17 @@
     <div class="gallery" id="gallery" aria-live="off"></div>
   </section>
 
+  <!-- Nos créations : memes et montages de l'équipe, comme dans une galerie de musée -->
+  <section class="slide s-museum" data-id="creations" data-tone="museum" aria-label="Nos créations">
+    <div class="museum-wall" id="museum-wall"></div>
+    <div class="museum-floor" id="museum-floor"></div>
+    <div class="museum-head">
+      <div class="eyebrow">Galerie de l'équipe</div>
+      <h2>Nos créations</h2>
+    </div>
+    <div class="museum-hall" id="museum-hall"></div>
+  </section>
+
   <!-- Slide 7 : repas du midi, resto tiré au sort et choix du jour -->
   <section class="slide s-lunch" data-id="lunch" data-tone="lunch" aria-label="Où on mange à midi">
     <div class="inner" id="lunch-inner">
@@ -1357,6 +1432,7 @@
             <span class="draw-emoji" id="draw-emoji" aria-hidden="true">🎲</span>
             <span class="draw-label" id="draw-label">Resto du jour</span>
             <strong class="draw-name" id="draw-name">–</strong>
+            <span class="draw-note" id="draw-note" hidden></span>
             <button type="button" class="draw-reroll" id="tv-reroll">🎲 Relancer</button>
           </div>
           <div class="lunch-others">
@@ -1459,6 +1535,20 @@
           <h2 id="news-title">Du nouveau dans l'équipe&nbsp;!</h2>
         </div>
         <div class="news-cards" id="news-cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Le retour : un ancien de l'équipe revient (onglet Départs, « Revenu le ») -->
+  <section class="slide s-rip s-back" data-id="comeback" data-tone="rip" aria-label="Le retour">
+    <div class="inner" id="back-inner">
+      <div class="back-wrap" id="back-wrap">
+        <div class="back-head">
+          <div class="eyebrow">Revenu d'entre les morts 🧟</div>
+          <h2 id="back-title">Le retour !</h2>
+          <p class="back-sub" id="back-sub"></p>
+        </div>
+        <div class="back-stage" id="back-stage"></div>
       </div>
     </div>
   </section>
@@ -2048,7 +2138,17 @@
     btn.hidden = !data.candidates.length;
     if (!btn.disabled) btn.textContent = data.draw ? "🎲 Relancer" : "🎲 Tirer au sort";
     $("draw-emoji").textContent = data.draw ? store.foodEmoji(data.draw.name) : "🎲";
-    if (data.draw) {
+    // Resto fixe du jour (ex. jeudi = Aloha Poke) : affiché dès le matin, avec le rappel pour commander
+    const fixed = data.fixed;
+    const isFixed = !!fixed && (!data.draw || data.draw.restaurant_id === fixed.resto.id || data.draw.name.toLowerCase() === fixed.resto.name.toLowerCase());
+    $("draw-note").hidden = !(isFixed && now.getHours() < 12);
+    $("draw-note").textContent = isFixed ? `📲 ${fixed.reminder}` : "";
+    if (isFixed) {
+      card.className = "draw fixed";
+      $("draw-emoji").textContent = store.foodEmoji(fixed.resto.name);
+      $("draw-label").textContent = `📌 Le ${fixed.dayName}, c'est`;
+      $("draw-name").textContent = fixed.resto.name;
+    } else if (data.draw) {
       card.className = "draw";
       $("draw-label").textContent = "🎲 Resto du jour · tiré au sort";
       $("draw-name").textContent = data.draw.name;
@@ -2354,8 +2454,9 @@
   // Tous les départs passés, du plus récent au plus ancien, sans limite de temps
   // Un départ y figure à partir du mois qui suit son dernier mois
   function departed(now) {
-    const thisMonth = store.today(now).slice(0, 7);
-    return teamNews.filter(n => n.name && store.newsType(n).id === "depart" && store.departMonth(n) && store.departMonth(n) < thisMonth)
+    const thisMonth = store.today(now).slice(0, 7), t = store.today(now);
+    // Revenu dans l'équipe : il sort du cimetière
+    return teamNews.filter(n => n.name && store.newsType(n).id === "depart" && store.departMonth(n) && store.departMonth(n) < thisMonth && !(n.back && n.back <= t))
       .sort((a, b) => store.departMonth(b).localeCompare(store.departMonth(a)));
   }
   // Mois écoulés depuis le dernier mois du départ
@@ -2393,6 +2494,107 @@
     tombs.querySelectorAll("img").forEach(img => img.addEventListener("load", () => fitBox("rip-inner", "rip-wrap", 0.2)));
   }
   window.renderRip = renderRip;
+
+  /* ---------- Le retour : un ancien revient dans l'équipe (affiché 14 jours) ---------- */
+  const COMEBACK_DAYS = 14;
+  function comebacks(now) {
+    const t = store.today(now);
+    return teamNews.filter(n => n.name && store.newsType(n).id === "depart" && n.back && n.back <= t && t < store.addDays(n.back, COMEBACK_DAYS))
+      .sort((a, b) => b.back.localeCompare(a.back));
+  }
+  let backKey = "";
+  function renderComeback(now = new Date()) {
+    const list = comebacks(now).slice(0, 4);
+    const key = store.today(now) + JSON.stringify(list) + innerWidth + "x" + innerHeight;
+    if (key === backKey) return;
+    backKey = key;
+    if (!list.length) return;
+    const t = store.today(now);
+    const name = n => n.name;
+    $("back-title").textContent = list.length === 1 ? `${name(list[0])} est de retour !` : "Ils sont de retour !";
+    $("back-sub").textContent = list.length === 1 ? "Sorti tout droit du cimetière : bon retour dans l'équipe !" : "Sortis tout droit du cimetière : bon retour dans l'équipe !";
+    const stage = $("back-stage");
+    stage.innerHTML = "";
+    list.forEach(n => {
+      const when = n.back === t ? "de retour aujourd'hui !" : "de retour depuis le " + new Date(n.back + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+      const div = document.createElement("div");
+      div.className = "riser";
+      div.innerHTML =
+        `<div class="rise-zone"><div class="rise-glow"></div><div class="rise-slab">R.I.P.</div><div class="rise-hole"></div>` +
+        `<div class="rise-face">${n.photo ? `<img src="${escapeHtml(n.photo)}" alt="">` : escapeHtml(initials(n.name))}</div></div>` +
+        `<div class="rise-name">${escapeHtml(n.name)}</div><div class="rise-when">${escapeHtml(when)}</div>`;
+      stage.appendChild(div);
+    });
+    fitBox("back-inner", "back-wrap", 0.4);
+    stage.querySelectorAll("img").forEach(img => img.addEventListener("load", () => fitBox("back-inner", "back-wrap", 0.4)));
+  }
+  window.comebacks = comebacks;
+  window.renderComeback = renderComeback;
+
+  /* ---------- Nos créations : promenade dans une galerie de musée ---------- */
+  // Les œuvres défilent comme si on avançait dans une galerie : celle du centre face à nous,
+  // les voisines de biais sur les côtés. Une œuvre de plus toutes les 4,5 s, seulement quand la
+  // slide est à l'écran ; la promenade reprend où elle s'était arrêtée. Sur Silk : fondu simple.
+  let creations = [], museumPos = 0, museumEls = {}, museumKey = "";
+  const STEP_VW = 34;
+  function museumRange(n) { const w = Math.min(n, 5), a = Math.floor((w - 1) / 2); return [-a, w - 1 - a]; }
+  function artStyle(el, k, lo, hi) {
+    const a = Math.abs(k), simple = document.documentElement.classList.contains("simple");
+    const visible = k >= lo && k <= hi;
+    el.style.transform = simple ? "translate(-50%, -50%)"
+      : `translate(-50%, -50%) translateX(${k * STEP_VW}vw) translateZ(${-a * 300}px) rotateY(${k === 0 ? 0 : k < 0 ? 42 : -42}deg)`;
+    el.style.opacity = !visible ? 0 : simple ? (k === 0 ? 1 : 0) : k === 0 ? 1 : a === 1 ? .85 : .5;
+    el.style.zIndex = 20 - a;
+    el.classList.toggle("center", k === 0);
+  }
+  function makeArtwork(c) {
+    const el = document.createElement("div");
+    el.className = "artwork";
+    const when = c.created ? new Date(c.created).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "";
+    el.innerHTML = `<div class="art-frame"><div class="art-mat"><img src="${escapeHtml(c.url)}" alt="${escapeHtml(c.title || "Création de l'équipe")}"></div></div>` +
+      `<div class="cartel"><b>${escapeHtml(c.title || "Sans titre")}</b><span>${escapeHtml([c.author ? "par " + c.author : "", when].filter(Boolean).join(" · "))}</span></div>`;
+    return el;
+  }
+  function renderMuseum() {
+    const hall = $("museum-hall"), n = creations.length;
+    const key = creations.map(c => [c.id, c.url, c.title, c.author].join("~")).join("|");
+    if (key !== museumKey) { museumKey = key; hall.innerHTML = ""; museumEls = {}; }
+    if (!n) return;
+    const r = museumRange(n), lo = r[0], hi = r[1];
+    const more = n > hi - lo + 1;  // assez d'œuvres pour en faire entrer / sortir une
+    const want = {};
+    for (let k = lo - (more ? 1 : 0); k <= hi + (more ? 1 : 0); k++) want[museumPos + k] = k;
+    Object.keys(museumEls).forEach(p => { if (!(p in want)) { hall.removeChild(museumEls[p]); delete museumEls[p]; } });
+    Object.keys(want).forEach(p => {
+      let el = museumEls[p];
+      if (!el) {
+        // Nouvelle œuvre : posée directement à sa place (sans animation), puis elle suit la promenade
+        el = makeArtwork(creations[((p % n) + n) % n]);
+        el.style.transition = "none";
+        artStyle(el, want[p], lo, hi);
+        hall.appendChild(el);
+        void el.offsetWidth;
+        el.style.transition = "";
+        museumEls[p] = el;
+      } else {
+        artStyle(el, want[p], lo, hi);
+      }
+    });
+    $("museum-wall").style.backgroundPosition = `${-museumPos * 240}px 0`;
+    $("museum-floor").style.backgroundPosition = `${-museumPos * 140}px 0`;
+  }
+  function museumStep() {
+    if (creations.length < 2) return false;
+    museumPos++;
+    renderMuseum();
+    return true;
+  }
+  function museumShown() { return !document.hidden && $("museum-hall").parentNode.classList.contains("active"); }
+  window.renderMuseum = renderMuseum;
+  window.museumStep = museumStep;
+  window.museumShown = museumShown;
+  window.autoMuseum = true;  // les tests le coupent
+  setInterval(() => { if (window.autoMuseum && museumShown()) museumStep(); }, 4500);
   window.departed = departed;
 
   /* ---------- Jeux de société (12h – 14h) ---------- */
@@ -2487,7 +2689,7 @@
   window.onVacation = onVacation;
   window.backToday = backToday;
   window.upcomingBirthdays = upcomingBirthdays;
-  window.addEventListener("resize", () => { bdayKey = vacKey = newsKey = ripKey = outKey = gamesKey = ""; renderBirthday(); renderVacation(); renderNews(); renderRip(); renderOuting(); renderGames(); });
+  window.addEventListener("resize", () => { bdayKey = vacKey = newsKey = ripKey = outKey = gamesKey = backKey = ""; renderBirthday(); renderVacation(); renderNews(); renderRip(); renderComeback(); renderOuting(); renderGames(); });
 
   /* ---------- Horloge commune ---------- */
   let doraRunning = render();
@@ -2503,6 +2705,7 @@
     renderVacation();
     renderNews();
     renderRip();
+    renderComeback();
     renderOuting();
     renderGames();
     if (lunchData) renderDraw(lunchData);
@@ -2533,11 +2736,13 @@
   // Les slides à données ne s'affichent que si les données sont là (Anniversaires : au moins une
   // date ; Bonnes vacances : seulement quand quelqu'un est en vacances aujourd'hui)
   function available(id) {
-    if (["happiness", "photos", "lunch", "outing", "games", "birthday", "vacation", "news", "cemetery"].indexOf(id) !== -1 && store.mode === "off") return false;
+    if (["happiness", "photos", "lunch", "outing", "games", "birthday", "vacation", "news", "cemetery", "comeback", "creations"].indexOf(id) !== -1 && store.mode === "off") return false;
     // Jeux : seulement entre 12h et 14h (toujours en mode démo, pour pouvoir la voir)
     if (id === "games" && (!games.some(g => g && g.name) || (store.mode !== "demo" && !gamesTime(new Date())))) return false;
     if (id === "outing" && !upcomingOutings(new Date()).length) return false;
     if (id === "cemetery" && !departed(new Date()).length) return false;
+    if (id === "comeback" && !comebacks(new Date()).length) return false;
+    if (id === "creations" && !creations.length) return false;
     if (id === "news" && !activeNews(new Date()).length) return false;
     if (id === "photos" && !eventPhotos.length) return false;
     if (id === "birthday" && !upcomingBirthdays(new Date()).length) return false;
@@ -2684,6 +2889,9 @@
       absenceMessage = settings.absenceMessage;
       backDays = settings.backDays;
       teamNews = settings.teamNews;
+      creations = settings.creations.slice().sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+      renderMuseum();
+      renderComeback();
       outings = settings.restoOutings;
       games = settings.games;
       gameChoice = settings.gameChoice;
@@ -2698,6 +2906,7 @@
       setPauses(settings.pauses);
       setEventPhotos(photos);
       lunchData = lunch;
+      lunchData.fixed = store.fixedFor(settings.fixedLunch, store.today(), lunch.candidates);
       renderPause();
       renderHappiness();
       renderLunch(lunchData);

@@ -178,7 +178,7 @@ create policy "admins : lecture" on admins for select to authenticated using (is
 -- Stockage des photos : lecture publique, ajout et suppression par les admins
 -- ---------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('photos', 'photos', true, 10485760, array['image/jpeg', 'image/png', 'image/webp'])
+values ('photos', 'photos', true, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "photos : lecture" on storage.objects;

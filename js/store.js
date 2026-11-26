@@ -19,12 +19,14 @@
     { id: "rdv", label: "RDV Matthieu Hunel" },
     { id: "happiness", label: "Happiness event" },
     { id: "photos", label: "Photos d'events" },
+    { id: "creations", label: "Nos créations (musée)" },
     { id: "lunch", label: "Repas du midi" },
     { id: "outing", label: "Prochain resto d'équipe" },
     { id: "games", label: "Jeux de société (12h – 14h)" },
     { id: "birthday", label: "Anniversaires" },
     { id: "vacation", label: "Congés et absences" },
     { id: "news", label: "Arrivées et CDI" },
+    { id: "comeback", label: "Le retour (anciens qui reviennent)" },
     { id: "cemetery", label: "Ils nous ont quittés" }
   ];
   // Pauses : une liste d'horaires par jour (0 = dimanche … 6 = samedi)
@@ -69,6 +71,10 @@
     out.teamNews = Array.isArray(out.teamNews) ? out.teamNews : [];
     // Restos d'équipe : le midi où on y va ensemble, avec le menu (photo et/ou texte)
     out.restoOutings = Array.isArray(out.restoOutings) ? out.restoOutings : [];
+    // Nos créations : memes, montages… exposés comme dans un musée
+    out.creations = Array.isArray(out.creations) ? out.creations : [];
+    // Resto fixe par jour de la semaine (ex. jeudi = Aloha Poke) : { 4: { restoId, reminder } }
+    out.fixedLunch = out.fixedLunch && typeof out.fixedLunch === "object" && !Array.isArray(out.fixedLunch) ? out.fixedLunch : {};
     // Jeux de société : la liste (inDraw = dans le tirage au sort) et le jeu choisi pour un midi
     out.games = Array.isArray(out.games) ? out.games : [];
     out.gameChoice = out.gameChoice && typeof out.gameChoice === "object" && out.gameChoice.day ? out.gameChoice : null;
@@ -246,7 +252,8 @@
       },
       // Image hors galerie (ex. affiche du happiness event) : même bucket, sans ligne dans "photos"
       async uploadImage(blob, prefix) {
-        const path = `${prefix || "image"}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const ext = blob.type === "image/gif" ? "gif" : blob.type === "image/png" ? "png" : "jpg";
+        const path = `${prefix || "image"}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         await api(`/storage/v1/object/photos/${path}`, { method: "POST", body: blob, headers: { "Content-Type": blob.type || "image/jpeg" } });
         return { url: photoUrl(path), path };
       },
@@ -351,6 +358,11 @@
             { id: "g4", name: "Exemple : Échecs", inDraw: false, minPlayers: 2, maxPlayers: 2, duration: 30 }
           ],
           gamePlayersUsual: 6,
+          creations: [
+            { id: "c1", url: "img/3.jpg", path: "img/3.jpg", title: "Exemple : La pose de star", author: "Exemple : Hugo", created: d.toISOString() },
+            { id: "c2", url: "img/1.jpg", path: "img/1.jpg", title: "Exemple : Le regard du lundi matin", author: "Exemple : Léa", created: d.toISOString() },
+            { id: "c3", url: "img/2.jpg", path: "img/2.jpg", title: "Exemple : Sourire officiel", author: "", created: d.toISOString() }
+          ],
           restoOutings: [
             { id: "ro1", name: "Exemple : Le Bistrot du coin", date: today(new Date(d.getTime() + 2 * 86400000)), place: "Exemple : 12 rue de la Paix",
               menuText: "Entrée : velouté de potimarron\nPlat : burger maison ou risotto aux champignons\nDessert : tarte tatin\n\nFormule entrée, plat, dessert : 18 €", menuImage: null, menuPath: null }
@@ -359,7 +371,8 @@
             { id: "n1", type: "bienvenue", name: "Exemple : Léo", date: today(new Date(d.getTime() - 1 * 86400000)), until: "", note: "" },
             { id: "n2", type: "cdi", name: "Exemple : Inès", date: today(new Date(d.getTime() + 3 * 86400000)), until: "", note: "" },
             { id: "n3", type: "depart", name: "Exemple : Marc", month: today(new Date(d.getTime() - 40 * 86400000)).slice(0, 7) },
-            { id: "n4", type: "depart", name: "Exemple : Julie", month: today(new Date(d.getTime() - 400 * 86400000)).slice(0, 7) }
+            { id: "n4", type: "depart", name: "Exemple : Julie", month: today(new Date(d.getTime() - 400 * 86400000)).slice(0, 7) },
+            { id: "n5", type: "depart", name: "Exemple : Thomas", month: today(new Date(d.getTime() - 300 * 86400000)).slice(0, 7), back: today(new Date(d.getTime() - 2 * 86400000)) }
           ]
         },
         photos: [
@@ -548,6 +561,16 @@
 
   function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
 
+  // Resto fixe d'un jour de la semaine (ex. jeudi = Aloha Poke), s'il est ouvert et dispo ce jour-là
+  const DAY_NAMES = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  const FIXED_REMINDER = "Pense à passer ta commande !";
+  function fixedFor(fixed, day, candidates) {
+    const f = fixed && fixed[weekday(day)];
+    if (!f || !f.restoId) return null;
+    const resto = (candidates || []).filter(r => r.id === f.restoId)[0];
+    return resto ? { resto, reminder: (f.reminder || "").trim() || FIXED_REMINDER, dayName: DAY_NAMES[weekday(day)] } : null;
+  }
+
   // À partir de 11:30, le premier écran ou téléphone qui passe fait le tirage du jour
   async function ensureDraw(day, now) {
     now = now || new Date();
@@ -555,7 +578,9 @@
     if (existing || now < drawTime(day)) return existing;
     const open = (await impl.listRestaurants()).filter(r => openOn(r, day));
     if (!open.length) return null;
-    await impl.saveDraw(day, pickRandom(open), false);
+    // Resto fixe ce jour-là (ouvert et dispo) : c'est lui, sinon tirage au sort
+    const fixed = fixedFor((await impl.getSettings()).fixedLunch, day, open);
+    await impl.saveDraw(day, fixed ? fixed.resto : pickRandom(open), false);
     return impl.getDraw(day);  // si un autre a tiré en même temps, c'est son tirage qui compte
   }
 
@@ -714,7 +739,7 @@
 
   const lunchApi = impl ? { lunch, ensureDraw, reroll, lunchRaw: impl.lunch } : {};
   window.MatDoraStore = Object.assign(
-    { mode, SLIDES, DEFAULTS, HM_REMINDER: "Va sur le channel HM pour voter pour la date et annoncer ta présence !", today, withDefaults, storedCode, rememberCode, usernameToEmail, resizeImage, foodEmoji, VACATION_THEMES, ABSENCE_KINDS, absenceKind, NEWS_TYPES, newsType, newsWindow, addDays, gameOfDay, gameEmoji, gameFits, gameInfo, minutesLeft, playersOn, formatMinutes, backUntil, BACK_DAYS_MAX, departMonth, nextMonth, guessTheme, vacationTheme, openOn, drawTime, weekday, DRAW_HOUR, DRAW_MINUTE },
+    { mode, SLIDES, DEFAULTS, HM_REMINDER: "Va sur le channel HM pour voter pour la date et annoncer ta présence !", today, withDefaults, storedCode, rememberCode, usernameToEmail, resizeImage, foodEmoji, VACATION_THEMES, ABSENCE_KINDS, absenceKind, NEWS_TYPES, newsType, newsWindow, addDays, gameOfDay, gameEmoji, gameFits, gameInfo, minutesLeft, playersOn, formatMinutes, backUntil, BACK_DAYS_MAX, departMonth, nextMonth, guessTheme, vacationTheme, openOn, drawTime, weekday, DRAW_HOUR, DRAW_MINUTE, fixedFor, DAY_NAMES, FIXED_REMINDER },
     impl || { getSettings: () => Promise.resolve(withDefaults(null)) },
     lunchApi
   );
