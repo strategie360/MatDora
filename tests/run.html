@@ -1663,9 +1663,17 @@
     tw.renderMuseum();
     const visible = () => arts().filter(a => Number(a.style.opacity) > 0);
     check(g, "8 œuvres : 5 visibles, 1 qui entre et 1 qui sort, prêtes", arts().length === 7 && visible().length === 5);
-    check(g, "cartel : titre, artiste ; « Sans titre » sinon", center().querySelector(".cartel b").textContent === "Œuvre 0" && arts().some(a => a.querySelector(".cartel").textContent.indexOf("par Hugo") !== -1) && arts().some(a => a.querySelector(".cartel b").textContent === "Sans titre"));
+    check(g, "cartel : titre et artiste quand ils sont remplis", center().querySelector(".cartel b").textContent === "Œuvre 0" && arts().some(a => a.querySelector(".cartel") && a.querySelector(".cartel").textContent.indexOf("par Hugo") !== -1));
+    check(g, "cartel : jamais « Sans titre », pas de cartel sans titre ni artiste", !arts().some(a => /Sans titre/.test(a.textContent)) && arts().some(a => a.querySelector("img").getAttribute("src").indexOf("?2") !== -1 && !a.querySelector(".cartel")));
+    tw.eval('creations[0].title = ""; creations[0].author = "Léa"; museumKey = ""'); tw.renderMuseum();
+    check(g, "cartel : artiste sans titre → pas de titre vide", !center().querySelector(".cartel b") && center().querySelector(".cartel span").textContent.indexOf("par Léa") === 0);
+    tw.eval('creations[0].title = "Œuvre 0"; creations[0].author = ""; museumKey = ""'); tw.renderMuseum();
+    await sleep(400);
+    const cimg = center().querySelector("img");
+    check(g, "œuvres en grand : agrandies pour remplir la galerie", cimg.getBoundingClientRect().height >= tw.innerHeight * 0.55 || cimg.getBoundingClientRect().width >= tw.innerWidth * 0.5, `${Math.round(cimg.getBoundingClientRect().width)}×${Math.round(cimg.getBoundingClientRect().height)} dans ${tw.innerWidth}×${tw.innerHeight}`);
+    check(g, "œuvres en grand : proportions gardées", Math.abs(cimg.clientWidth / cimg.clientHeight - cimg.naturalWidth / cimg.naturalHeight) < 0.03);
     const seen = new Set();
-    for (let k = 0; k < 10; k++) { seen.add(center().querySelector(".cartel b").textContent); tw.museumStep(); }
+    for (let k = 0; k < 10; k++) { seen.add(center().querySelector("img").getAttribute("src")); tw.museumStep(); }
     check(g, "promenade : toutes les œuvres passent au centre, en boucle", seen.size === 8 && arts().length === 7 && visible().length === 5);
     tw.deck.show(tw.deck.ids.indexOf("dora"));
     check(g, "rien ne bouge hors de la slide", !tw.museumShown());

@@ -1084,21 +1084,21 @@
   .museum-head { position: absolute; top: 2.4vh; left: 0; right: 0; z-index: 30; text-align: center; }
   .museum-head .eyebrow { color: #d4af37; }
   .museum-head h2 { margin: 4px 0 0; color: #ffffff; font-size: clamp(1.5rem, min(4.2vw, 6.6vh), 3.2rem); }
-  .museum-hall { position: absolute; left: 0; right: 0; top: 13vh; bottom: 5vh; overflow: hidden; perspective: 1400px; }
-  .artwork { position: absolute; left: 50%; top: 47%; text-align: center; transition: transform 1.6s ease-in-out, opacity 1.6s ease-in-out; }
+  .museum-hall { position: absolute; left: 0; right: 0; top: 11vh; bottom: 2vh; overflow: hidden; perspective: 1400px; }
+  .artwork { position: absolute; left: 50%; top: 49%; text-align: center; transition: transform 1.6s ease-in-out, opacity 1.6s ease-in-out; }
   /* cône de lumière au-dessus de l'œuvre */
   .artwork::before { content: ""; position: absolute; left: 50%; top: -16vh; width: 44vw; height: 84vh; margin-left: -22vw; background: radial-gradient(ellipse at 50% 0%, rgba(255, 240, 200, .26), transparent 62%); pointer-events: none; z-index: -1; opacity: 0; transition: opacity 1.6s ease-in-out; }
   .artwork.center::before { opacity: 1; }
-  .artwork .art-frame { display: inline-block; padding: 1.4vh; background: linear-gradient(135deg, #7a5e16, #e6c65c 28%, #a7832a 52%, #f1d77a 78%, #7a5e16); box-shadow: 0 2.4vh 4vh rgba(0, 0, 0, .6), inset 0 0 0 3px rgba(0, 0, 0, .25); }
-  .artwork .art-mat { padding: 1.4vh; background: #f8f4ea; }
-  .artwork img { display: block; max-width: 36vw; max-height: 47vh; }
-  .artwork .cartel { display: block; width: max-content; max-width: 30vw; margin: 2vh auto 0; padding: .8vh 1.4vw; background: #f8f4ea; color: #2b211a; border-radius: 3px; box-shadow: 0 .6vh 1.2vh rgba(0, 0, 0, .4); }
+  .artwork .art-frame { display: inline-block; padding: 1.1vh; background: linear-gradient(135deg, #7a5e16, #e6c65c 28%, #a7832a 52%, #f1d77a 78%, #7a5e16); box-shadow: 0 2.4vh 4vh rgba(0, 0, 0, .6), inset 0 0 0 3px rgba(0, 0, 0, .25); }
+  .artwork .art-mat { padding: 1.1vh; background: #f8f4ea; }
+  .artwork img { display: block; max-width: 56vw; max-height: 62vh; }
+  .artwork .cartel { display: block; width: max-content; max-width: 46vw; margin: 1.6vh auto 0; padding: .8vh 1.4vw; background: #f8f4ea; color: #2b211a; border-radius: 3px; box-shadow: 0 .6vh 1.2vh rgba(0, 0, 0, .4); }
   .cartel b { display: block; font-family: var(--display); font-weight: 400; font-size: clamp(.85rem, 2.3vh, 1.35rem); line-height: 1.15; overflow-wrap: anywhere; }
   .cartel span { display: block; margin-top: 2px; color: #6b5a4a; font-weight: 700; font-size: clamp(.65rem, 1.6vh, .9rem); }
   .simple .artwork { transition: opacity .8s linear; }
   @media (max-aspect-ratio: 1/1) {
-    .artwork img { max-width: 70vw; max-height: 44vh; }
-    .artwork .cartel { max-width: 70vw; }
+    .artwork img { max-width: 86vw; max-height: 50vh; }
+    .artwork .cartel { max-width: 86vw; }
   }
 
   /* ---------- Le retour : un ancien sort de sa tombe ---------- */
@@ -2536,7 +2536,7 @@
   // les voisines de biais sur les côtés. Une œuvre de plus toutes les 4,5 s, seulement quand la
   // slide est à l'écran ; la promenade reprend où elle s'était arrêtée. Sur Silk : fondu simple.
   let creations = [], museumPos = 0, museumEls = {}, museumKey = "";
-  const STEP_VW = 34;
+  const STEP_VW = 46;
   function museumRange(n) { const w = Math.min(n, 5), a = Math.floor((w - 1) / 2); return [-a, w - 1 - a]; }
   function artStyle(el, k, lo, hi) {
     const a = Math.abs(k), simple = document.documentElement.classList.contains("simple");
@@ -2550,10 +2550,25 @@
   function makeArtwork(c) {
     const el = document.createElement("div");
     el.className = "artwork";
+    const title = (c.title || "").trim(), author = (c.author || "").trim();
     const when = c.created ? new Date(c.created).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "";
-    el.innerHTML = `<div class="art-frame"><div class="art-mat"><img src="${escapeHtml(c.url)}" alt="${escapeHtml(c.title || "Création de l'équipe")}"></div></div>` +
-      `<div class="cartel"><b>${escapeHtml(c.title || "Sans titre")}</b><span>${escapeHtml([c.author ? "par " + c.author : "", when].filter(Boolean).join(" · "))}</span></div>`;
+    // Cartel : seulement les champs remplis ; sans titre ni artiste, pas de cartel (l'œuvre prend la place)
+    const hasCartel = !!(title || author);
+    el.innerHTML = `<div class="art-frame"><div class="art-mat"><img src="${escapeHtml(c.url)}" alt="${escapeHtml(title || "Création de l'équipe")}"></div></div>` +
+      (hasCartel ? `<div class="cartel">${title ? `<b>${escapeHtml(title)}</b>` : ""}<span>${escapeHtml([author ? "par " + author : "", when].filter(Boolean).join(" · "))}</span></div>` : "");
+    const img = el.querySelector("img");
+    img.onload = () => fitArt(img, hasCartel);
+    if (img.complete && img.naturalWidth) fitArt(img, hasCartel);
     return el;
+  }
+  // Taille de l'œuvre : la plus grande possible dans la galerie (même une petite image est agrandie)
+  function fitArt(img, hasCartel) {
+    const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, portrait = innerWidth < innerHeight;
+    const maxW = innerWidth * (portrait ? .84 : .54), maxH = innerHeight * (portrait ? .5 : hasCartel ? .6 : .7);
+    const k = Math.min(maxW / nw, maxH / nh);
+    img.style.maxWidth = img.style.maxHeight = "none";
+    img.style.width = Math.round(nw * k) + "px";
+    img.style.height = Math.round(nh * k) + "px";
   }
   function renderMuseum() {
     const hall = $("museum-hall"), n = creations.length;
@@ -2689,7 +2704,7 @@
   window.onVacation = onVacation;
   window.backToday = backToday;
   window.upcomingBirthdays = upcomingBirthdays;
-  window.addEventListener("resize", () => { bdayKey = vacKey = newsKey = ripKey = outKey = gamesKey = backKey = ""; renderBirthday(); renderVacation(); renderNews(); renderRip(); renderComeback(); renderOuting(); renderGames(); });
+  window.addEventListener("resize", () => { bdayKey = vacKey = newsKey = ripKey = outKey = gamesKey = backKey = museumKey = ""; renderMuseum(); renderBirthday(); renderVacation(); renderNews(); renderRip(); renderComeback(); renderOuting(); renderGames(); });
 
   /* ---------- Horloge commune ---------- */
   let doraRunning = render();
