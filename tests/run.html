@@ -1791,6 +1791,31 @@
     await waitFor(() => ad.getElementById("toast").textContent === "Restos fixes enregistrés.");
     const fl = (await S.getSettings()).fixedLunch;
     check(g, "dashboard : resto fixe du jeudi enregistré", fl[4] && fl[4].restoId === "r2" && fl[4].reminder === "Commande ton Aloha Poke !" && Object.keys(fl).length === 1);
+    // Alerte si le resto fixe n'est pas ouvert ce jour-là ou pas dispo
+    const pick = (k, v) => { ad.getElementById("fixed-resto-" + k).value = v; ad.getElementById("fixed-resto-" + k).dispatchEvent(new aw.Event("change")); };
+    pick(4, "r4");
+    check(g, "dashboard : alerte si le resto fixe est « Pas dispo »", !ad.getElementById("fixed-warn-4").hidden && ad.getElementById("fixed-warn-4").textContent.indexOf("Pas dispo") !== -1);
+    pick(3, "r3");
+    check(g, "dashboard : alerte si le resto fixe n'est pas ouvert ce jour-là", !ad.getElementById("fixed-warn-3").hidden && ad.getElementById("fixed-warn-3").textContent.indexOf("pas coché ouvert le mercredi") !== -1);
+    pick(4, "r2"); pick(3, "");
+    check(g, "dashboard : pas d'alerte quand tout va bien", ad.getElementById("fixed-warn-4").hidden && ad.getElementById("fixed-warn-3").hidden);
+    // Tirage déjà fait aujourd'hui : enregistrer le resto fixe du jour le remplace
+    const today = S.today(), wd = new Date(today + "T12:00:00").getDay();
+    if (wd >= 1 && wd <= 5) {
+      await S.saveDraw(today, { id: "r1", name: "Exemple : Pizzeria" }, true);
+      pick(wd, "r2");
+      ad.getElementById("fixed-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+      await sleep(300);
+      await waitFor(() => ad.getElementById("draw-now").textContent.indexOf("📌 Exemple : Sushi") === 0);
+      check(g, "dashboard : tirage du jour déjà fait → remplacé par le resto fixe", (await S.getDraw(today)).name === "Exemple : Sushi", ad.getElementById("draw-now").textContent);
+      await tw.refresh();
+      check(g, "écran : le resto fixe du jour est affiché", txt("draw-name") === "Exemple : Sushi" && txt("draw-label").indexOf("📌 Le ") === 0, txt("draw-label") + " " + txt("draw-name"));
+    }
+    // Mise à jour automatique de la TV quand une nouvelle version est en ligne
+    tw.autoReload = false;
+    check(g, "mise à jour auto : rien à recharger si le site n'a pas changé", (await tw.checkUpdate()) === false && (await tw.checkUpdate()) === false);
+    tw.eval('siteVersion = "ancienne version"');
+    check(g, "mise à jour auto : nouvelle version en ligne → la page se recharge", (await tw.checkUpdate()) === true);
     adm.remove();
     tv.remove();
     localStorage.removeItem("matdora-demo");

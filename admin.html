@@ -89,6 +89,7 @@
   input.secs { width: 4.5em; }
   textarea { min-height: 160px; resize: vertical; }
   .hint { color: var(--muted); font-weight: 600; }
+  .fixed-warn { margin: 0 0 10px; color: #c0392b; }
   .label-like { display: block; margin-bottom: 4px; }
   /* Onglet Équipe */
   .team-block + .team-block { margin-top: 26px; padding-top: 20px; border-top: 2px solid var(--line); }
@@ -1116,6 +1117,19 @@
       restos.forEach(r => { const o = document.createElement("option"); o.value = r.id; o.textContent = r.name; sel.appendChild(o); });
       sel.value = restos.some(r => r.id === f.restoId) ? f.restoId : "";
       $(`fixed-note-${d}`).value = f.reminder || "";
+      const warn = document.createElement("p");
+      warn.className = "hint fixed-warn";
+      warn.id = `fixed-warn-${d}`;
+      box.appendChild(warn);
+      const check = () => {
+        // Le resto fixe doit être coché ouvert ce jour-là et disponible, sinon c'est le tirage au sort
+        const r = restos.filter(x => x.id === sel.value)[0];
+        warn.hidden = !r || (!r.unavailable && Array.isArray(r.days) && r.days.indexOf(d) !== -1);
+        warn.textContent = !r ? "" : r.unavailable ? `⚠️ ${r.name} est « Pas dispo » en ce moment : ce jour-là, ce sera le tirage au sort.`
+          : `⚠️ ${r.name} n'est pas coché ouvert le ${store.DAY_NAMES[d]} dans la liste des restos : ce sera le tirage au sort.`;
+      };
+      sel.addEventListener("change", check);
+      check();
     }
   }
   $("fixed-form").addEventListener("submit", e => {
@@ -1125,7 +1139,14 @@
       const id = $(`fixed-resto-${d}`).value;
       if (id) next[d] = { restoId: id, reminder: $(`fixed-note-${d}`).value.trim() };
     }
-    attempt(async () => { await store.saveSetting("fixedLunch", next); settings.fixedLunch = next; await loadLunch(); },
+    attempt(async () => {
+      await store.saveSetting("fixedLunch", next);
+      settings.fixedLunch = next;
+      // Aujourd'hui est un jour à resto fixe : le resto du jour devient celui-là (même si le tirage a déjà eu lieu)
+      const day = store.today(), data = await store.lunch(day), f = store.fixedFor(next, day, data.candidates);
+      if (f && (!data.draw || data.draw.restaurant_id !== f.resto.id)) await store.saveDraw(day, f.resto, true);
+      await loadLunch();
+    },
       Object.keys(next).length ? "Restos fixes enregistrés." : "Plus de resto fixe : tirage au sort tous les jours.");
   });
 

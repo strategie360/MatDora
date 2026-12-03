@@ -2932,6 +2932,25 @@
     }
   }
   window.refresh = refresh;
+
+  /* ---------- Mise à jour automatique ---------- */
+  // La TV reste allumée des jours entiers : toutes les 5 min, si une nouvelle version du site est
+  // en ligne (index.html ou js/store.js a changé), la page se recharge toute seule.
+  let siteVersion = null;
+  async function checkUpdate() {
+    try {
+      const texts = await Promise.all(["index.html", "js/store.js"].map(f =>
+        fetch(f + "?v=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "")));
+      if (!texts.every(Boolean)) return false;
+      const v = texts.map(t => t.length + ":" + hashName(t)).join("|");
+      if (siteVersion === null) { siteVersion = v; return false; }
+      if (v === siteVersion) return false;
+      if (window.autoReload !== false) location.reload();
+      return true;
+    } catch (e) { return false; }  // pas de réseau : on réessaiera
+  }
+  window.checkUpdate = checkUpdate;
+  if (store.mode === "supabase") { checkUpdate(); setInterval(checkUpdate, 5 * 60000); }
   if (store.mode !== "off") {
     // Écran de vérification tout de suite, pour ne rien montrer avant de savoir si un code est demandé
     $("lock").hidden = false;
