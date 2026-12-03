@@ -593,7 +593,7 @@
   <!-- Resto d'équipe : le midi où on y va ensemble, avec le menu -->
   <section class="panel" id="tab-outings" role="tabpanel" hidden>
     <h2>🍽️ Resto d'équipe</h2>
-    <p class="help">Pour les midis où on va au resto tous ensemble. La slide « Prochain resto d'équipe » s'affiche jusqu'à la veille du resto (pas le jour même), avec son menu : une slide par resto prévu. Ce n'est pas la slide « On mange où à midi ? », qui tire au sort le resto du jour.</p>
+    <p class="help">Pour les midis où on va au resto tous ensemble. La slide « Prochain resto d'équipe » s'affiche jusqu'à la fin de la journée du resto, avec son menu : une slide par resto prévu. Ce n'est pas la slide « On mange où à midi ? », qui tire au sort le resto du jour.</p>
     <form class="team-form" id="outing-form">
       <h3 id="outing-form-title">Ajouter un resto d'équipe</h3>
       <div class="team-fields">
@@ -1587,7 +1587,7 @@
   function outingPreview() {
     const name = $("outing-name").value.trim() || "…", d = $("outing-date").value;
     const hasMenu = outingPhoto || $("outing-photo").files.length || $("outing-text").value.trim();
-    $("outing-preview").textContent = `Sur l'écran : ${store.foodEmoji(name)} ${name}${d ? `, ${longDate(d)} à midi` : ""}${hasMenu ? ", avec le menu" : " (sans menu)"} · affiché jusqu'à la veille`;
+    $("outing-preview").textContent = `Sur l'écran : ${store.foodEmoji(name)} ${name}${d ? `, ${longDate(d)} à midi` : ""}${hasMenu ? ", avec le menu" : " (sans menu)"} · affiché jusqu'à la fin du jour J`;
   }
   ["outing-name", "outing-date", "outing-text", "outing-photo"].forEach(id => { $(id).addEventListener("input", outingPreview); $(id).addEventListener("change", outingPreview); });
   function renderOutings() {
@@ -1604,7 +1604,7 @@
       name.className = "grow";
       if (o.menuImage) { const img = document.createElement("img"); img.className = "thumb"; img.src = o.menuImage; img.alt = ""; name.appendChild(img); }
       name.appendChild(document.createTextNode(`${store.foodEmoji(o.name)} ${o.name}`));
-      name.appendChild(o.date > t ? badge("now", "à l'écran") : o.date === t ? badge("soon", "c'est aujourd'hui") : badge("done", "passé"));
+      name.appendChild(o.date > t ? badge("now", "à l'écran") : o.date === t ? badge("now", "à l'écran · c'est aujourd'hui") : badge("done", "passé"));
       const small = document.createElement("small");
       small.textContent = `${longDate(o.date)} · ${o.menuImage && o.menuText ? "menu en photo et en texte" : o.menuImage ? "menu en photo" : o.menuText ? "menu en texte" : "pas de menu"}`;
       name.appendChild(small);

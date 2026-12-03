@@ -1332,8 +1332,8 @@
       '{ id: "c", name: "Ancien resto", date: "2026-11-02", menuText: "x" }]; outKey = ""');
     const next = d => tw.upcomingOutings(at(d)).map(o => o.name).join();
     check(g, "le prochain d'abord, les passés ignorés", next("2026-11-06T10:00:00") === "Pizzeria Luigi,Le Japonais");
-    check(g, "la veille : encore affiché (jusqu'à minuit)", next("2026-11-12T23:59:00").indexOf("Pizzeria Luigi") === 0);
-    check(g, "le jour du resto : plus affiché, on passe au suivant", next("2026-11-13T08:00:00") === "Le Japonais");
+    check(g, "le jour du resto : encore affiché jusqu'à la fin de la journée", next("2026-11-13T08:00:00").indexOf("Pizzeria Luigi") === 0 && next("2026-11-13T23:59:00").indexOf("Pizzeria Luigi") === 0);
+    check(g, "le lendemain : plus affiché, on passe au suivant", next("2026-11-14T00:00:00") === "Le Japonais");
     check(g, "plus rien de prévu : pas de slide", next("2026-11-21T10:00:00") === "");
     tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "nom, date « à midi » et compte à rebours", txt("out-name").indexOf("Pizzeria Luigi") !== -1 && txt("out-name").indexOf("🍕") !== -1 && txt("out-when") === "Vendredi 13 novembre · à midi" && txt("out-in") === "dans 3 jours", txt("out-when") + " | " + txt("out-in"));
@@ -1343,7 +1343,9 @@
     check(g, "deux restos prévus : deux slides, une par resto", secs().length === 2 && secs()[1].querySelector(".out-name").textContent.indexOf("Le Japonais") !== -1 && secs()[1].querySelector(".out-in").textContent === "dans 10 jours" && !secs()[1].querySelector("[id]"));
     check(g, "deuxième slide : son menu en photo", !secs()[1].querySelector(".out-img").hidden && secs()[1].querySelector(".out-img").getAttribute("src") === "../img/1.jpg" && secs()[1].querySelector(".out-menu").hidden === false);
     tw.renderOuting(at("2026-11-13T09:00:00"));
-    check(g, "le jour de la Pizzeria : plus qu'une slide (Le Japonais)", secs().length === 1 && txt("out-name").indexOf("Le Japonais") !== -1);
+    check(g, "le jour de la Pizzeria : toujours sa slide, « C'est ce midi ! »", secs().length === 2 && txt("out-name").indexOf("Pizzeria Luigi") !== -1 && txt("out-in") === "C'est ce midi ! 🎉");
+    tw.renderOuting(at("2026-11-14T09:00:00"));
+    check(g, "le lendemain de la Pizzeria : plus qu'une slide (Le Japonais)", secs().length === 1 && txt("out-name").indexOf("Le Japonais") !== -1);
     tw.eval('outKey = ""'); tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "menu en texte seul : pas d'image", td.getElementById("out-img").hidden && !td.getElementById("out-text").hidden);
     tw.renderOuting(at("2026-11-12T10:00:00"));
