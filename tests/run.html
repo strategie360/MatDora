@@ -1305,6 +1305,8 @@
     const tw = tv.contentWindow;
     await waitFor(() => tw.deck.count > 0);
     await sleep(300);
+    const html = await (await fetch("../index.html?v=" + Date.now(), { cache: "no-store" })).text();
+    check(g, "aucune slide active dans le HTML (rien avant le script)", !/class="slide[^"]*active/.test(html));
     check(g, "Dora décochée : jamais affichée, même au chargement", tw.deck.history.indexOf("dora") === -1 && tw.deck.ids.indexOf("dora") === -1 && !tv.contentDocument.querySelector(".s-dora.active"), tw.deck.history.join());
     check(g, "le diaporama démarre sur la première slide cochée", tw.deck.history[0] === tw.deck.ids[0] && tw.deck.ids[0] === "pause", tw.deck.history.join());
     tv.remove();
@@ -1801,9 +1803,13 @@
     tw.renderLunch(data, at(THU + "T09:30:00"));
     check(g, "écran 09:30 : « Le jeudi, c'est » Sushi, avec le rappel", txt("draw-label") === "📌 Le jeudi, c'est" && txt("draw-name") === "Exemple : Sushi" && !td.getElementById("draw-note").hidden && txt("draw-note") === "📲 Commande ton poke avant 11h !", `${txt("draw-label")} / ${txt("draw-name")} / ${txt("draw-note")}`);
     tw.renderLunch(Object.assign({}, data, { draw: { name: "Exemple : Sushi", restaurant_id: "r2" } }), at(THU + "T12:30:00"));
-    check(g, "écran 12:30 : toujours Sushi, plus de rappel", txt("draw-name") === "Exemple : Sushi" && td.getElementById("draw-note").hidden);
+    check(g, "écran : jour à resto fixe, seulement lui (pas les autres choix)", td.getElementById("lunch-inner").classList.contains("fixed-day") && tw.getComputedStyle(td.querySelector(".lunch-others")).display === "none");
+    tw.renderLunch(Object.assign({}, data, { draw: { name: "Exemple : Sushi", restaurant_id: "r2" } }), at(THU + "T12:30:00"));
+    check(g, "écran 12:30 : toujours Sushi, plus de rappel", txt("draw-name") === "Exemple : Sushi" && td.getElementById("draw-note").hidden && td.getElementById("lunch-inner").classList.contains("fixed-day"));
     tw.renderLunch(Object.assign({}, data, { draw: { name: "Exemple : Pizzeria", restaurant_id: "r1" } }), at(THU + "T11:40:00"));
-    check(g, "relancé sur un autre resto : tirage normal, pas de rappel", txt("draw-label") === "🎲 Resto du jour · tiré au sort" && txt("draw-name") === "Exemple : Pizzeria" && td.getElementById("draw-note").hidden);
+    check(g, "relancé sur un autre resto : tirage normal, pas de rappel, tous les choix", txt("draw-label") === "🎲 Resto du jour · tiré au sort" && txt("draw-name") === "Exemple : Pizzeria" && td.getElementById("draw-note").hidden && !td.getElementById("lunch-inner").classList.contains("fixed-day"));
+    tw.renderLunch(Object.assign({}, d, { draw: null, fixed: null }), at(FRI + "T10:00:00"));
+    check(g, "jour sans resto fixe : tous les choix", !td.getElementById("lunch-inner").classList.contains("fixed-day") && tw.getComputedStyle(td.querySelector(".lunch-others")).display !== "none");
     // Dashboard
     await S.saveSetting("fixedLunch", {});
     const adm = await load("../admin.html#mock,lunch", 1280, 900);

@@ -635,6 +635,10 @@
   .lunch-head h2 { margin: 0 16px 0 0; color: #9b2c24; font-size: clamp(1.6rem, min(4.6vw, 7vh), 3.4rem); }
   .s-lunch .eyebrow { color: #6d3b33; background: #fffdf8; border-radius: 999px; padding: 3px 12px; }
   .lunch-body { display: flex; align-items: center; margin-top: clamp(10px, 2.4vh, 26px); }
+  /* Jour à resto fixe (ex. jeudi = Aloha Poke) : pas d'autres choix, le resto au centre */
+  .fixed-day .lunch-others { display: none; }
+  .fixed-day .lunch-body { justify-content: center; }
+  .fixed-day .draw { flex: 0 1 60%; margin-right: 0; }
   /* Le resto du jour, présenté comme le plat du jour */
   .draw {
     flex: 0 0 36%;
@@ -1296,7 +1300,7 @@
 <main class="deck" id="deck" aria-roledescription="diaporama">
 
   <!-- Slide 1 : Dora -->
-  <section class="slide s-dora active" data-id="dora" aria-label="Dora arrive dimanche">
+  <section class="slide s-dora" data-id="dora" aria-label="Dora arrive dimanche">
     <div class="inner">
       <div class="info">
         <header>
@@ -2168,10 +2172,17 @@
   const TILTS = [-2, 1.5, -1, 2, -1.5, 1, -2.5, 0.5];
   function hashName(t) { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
 
+  // Resto fixe du jour en vigueur (pas relancé sur un autre resto)
+  function fixedActive(data) {
+    const f = data && data.fixed;
+    return !!f && (!data.draw || data.draw.restaurant_id === f.resto.id || data.draw.name.toLowerCase() === f.resto.name.toLowerCase());
+  }
   function renderLunch(data, now = new Date()) {
     const label = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
     $("lunch-day").textContent = label.charAt(0).toUpperCase() + label.slice(1);
     renderDraw(data, now);
+    // Jour à resto fixe : on n'affiche que lui, pas les autres choix
+    $("lunch-inner").classList.toggle("fixed-day", fixedActive(data) && now.getDay() !== 0 && now.getDay() !== 6);
     const drawn = data && data.draw ? data.draw.name.toLowerCase() : "";
     // Tous les choix du jour, le resto tiré au sort en premier
     const all = (data ? data.options : []).slice().sort((a, b) =>
