@@ -1063,7 +1063,7 @@
   .out-info h2 { color: #fff; margin: 8px 0; line-height: 1.05; overflow-wrap: anywhere; font-size: calc(clamp(2rem, min(6vw, 10vh), 4.6rem) * var(--scale, 1)); }
   .out-when { margin: 6px 0; font-weight: 800; font-size: calc(clamp(1.1rem, 3vh, 1.7rem) * var(--scale, 1)); }
   .out-in { display: inline-block; margin: 6px 0; padding: .2em .8em; border-radius: 999px; background: #f2c14e; color: #1b3127; font-weight: 900; font-size: calc(clamp(1rem, 2.6vh, 1.4rem) * var(--scale, 1)); }
-  .out-place, .out-then { margin: 10px 0 0; color: #cfe3d6; font-weight: 700; font-size: calc(clamp(.9rem, 2.2vh, 1.2rem) * var(--scale, 1)); overflow-wrap: anywhere; }
+  .out-place { margin: 10px 0 0; color: #cfe3d6; font-weight: 700; font-size: calc(clamp(.9rem, 2.2vh, 1.2rem) * var(--scale, 1)); overflow-wrap: anywhere; }
   .out-menu { min-width: 0; padding: calc(18px * var(--scale, 1)); border-radius: 10px; background: #fffaf0; color: #3a2a1a; box-shadow: 0 18px 40px rgba(0, 0, 0, .4); transform: rotate(1deg); text-align: center; }
   .out-menu-title { margin-bottom: calc(10px * var(--scale, 1)); color: #b3261e; font-family: var(--display); font-size: calc(clamp(1.1rem, 3vh, 1.6rem) * var(--scale, 1)); }
   .out-menu img { display: block; max-width: 100%; max-height: calc(64vh * var(--scale, 1)); margin: 0 auto; border-radius: 4px; object-fit: contain; }
@@ -1451,15 +1451,14 @@
       <div class="out-wrap" id="out-wrap">
         <div class="out-info">
           <div class="eyebrow">Prochain resto d'équipe</div>
-          <h2 id="out-name">–</h2>
+          <h2 class="out-name" id="out-name">–</h2>
           <p class="out-when" id="out-when"></p>
           <p class="out-in" id="out-in"></p>
           <p class="out-place" id="out-place" hidden></p>
-          <p class="out-then" id="out-then" hidden></p>
         </div>
         <div class="out-menu" id="out-menu">
           <div class="out-menu-title">🍽️ Au menu</div>
-          <img id="out-img" alt="Menu du resto" hidden>
+          <img class="out-img" id="out-img" alt="Menu du resto" hidden>
           <p class="out-text" id="out-text" hidden></p>
         </div>
       </div>
@@ -2394,7 +2393,7 @@
 
   // Réduit le texte d'un encadré centré jusqu'à ce qu'il tienne dans l'écran
   function fitBox(innerId, boxId, minScale) {
-    const inner = $(innerId), box = $(boxId);
+    const inner = typeof innerId === "string" ? $(innerId) : innerId, box = typeof boxId === "string" ? $(boxId) : boxId;
     const cs = getComputedStyle(inner);
     const avail = inner.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     inner.style.setProperty("--scale", 1);
@@ -2661,41 +2660,58 @@
   window.gamesTime = gamesTime;
 
   /* ---------- Prochain resto d'équipe ---------- */
+  // Affiché jusqu'à la veille du resto (pas le jour même), une slide par resto prévu
   let outings = [];
-  const OUTING_END_HOUR = 14;  // le jour J, la slide reste jusqu'à 14 h
   function upcomingOutings(now) {
     const t = store.today(now);
-    return outings.filter(o => o.name && o.date && (o.date > t || (o.date === t && now.getHours() < OUTING_END_HOUR)))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    return outings.filter(o => o.name && o.date && o.date > t).sort((a, b) => a.date.localeCompare(b.date));
   }
+  // La première slide est celle de la page ; les suivantes en sont des copies (sans id)
+  let outingClones = [];
+  function outingSections() { return [$("out-inner").parentNode].concat(outingClones); }
   let outKey = "";
   function renderOuting(now = new Date()) {
-    const list = upcomingOutings(now), o = list[0];
-    const t = store.today(now);
-    const key = t + JSON.stringify(list.slice(0, 2)) + innerWidth + "x" + innerHeight;
+    const list = upcomingOutings(now), t = store.today(now);
+    const key = t + JSON.stringify(list) + innerWidth + "x" + innerHeight;
     if (key === outKey) return;
     outKey = key;
-    if (!o) return;
+    const tpl = outingSections()[0];
+    while (outingClones.length < list.length - 1) {
+      const c = tpl.cloneNode(true);
+      c.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      c.classList.remove("active");
+      c.setAttribute("aria-hidden", "true");
+      const last = outingSections()[outingSections().length - 1];
+      last.parentNode.insertBefore(c, last.nextSibling);
+      c.querySelector(".out-img").addEventListener("load", () => fitBox(c.querySelector(".inner"), c.querySelector(".out-wrap"), 0.3));
+      outingClones.push(c);
+    }
+    while (outingClones.length > Math.max(0, list.length - 1)) {
+      const c = outingClones.pop();
+      if (c.parentNode) c.parentNode.removeChild(c);
+    }
+    outingSections().forEach((sec, k) => { sec.dataset.idx = k; if (list[k]) fillOuting(sec, list[k], t); });
+  }
+  function fillOuting(sec, o, t) {
+    const q = c => sec.querySelector(c);
     const long = d => { const w = new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return w.charAt(0).toUpperCase() + w.slice(1); };
     const days = Math.round((new Date(o.date + "T12:00:00") - new Date(t + "T12:00:00")) / 86400000);
-    $("out-name").textContent = `${store.foodEmoji(o.name)} ${o.name}`;
-    $("out-when").textContent = `${long(o.date)} · à midi`;
-    $("out-in").textContent = days === 0 ? "C'est ce midi ! 🎉" : days === 1 ? "C'est demain midi !" : `dans ${days} jours`;
-    $("out-place").hidden = !o.place;
-    $("out-place").textContent = o.place ? `📍 ${o.place}` : "";
-    const then = list[1];
-    $("out-then").hidden = !then;
-    $("out-then").textContent = then ? `Et ensuite : ${then.name}, ${long(then.date).toLowerCase()}` : "";
-    const img = $("out-img"), url = o.menuImage || "";
+    q(".out-name").textContent = `${store.foodEmoji(o.name)} ${o.name}`;
+    q(".out-when").textContent = `${long(o.date)} · à midi`;
+    q(".out-in").textContent = days === 1 ? "C'est demain midi !" : `dans ${days} jours`;
+    q(".out-place").hidden = !o.place;
+    q(".out-place").textContent = o.place ? `📍 ${o.place}` : "";
+    const img = q(".out-img"), url = o.menuImage || "";
     if (img.getAttribute("src") !== url) { if (url) img.src = url; else img.removeAttribute("src"); }
     img.hidden = !url;
-    $("out-text").hidden = !o.menuText;
-    $("out-text").textContent = o.menuText || "";
-    $("out-menu").hidden = !url && !o.menuText;
-    $("out-wrap").classList.toggle("no-menu", !url && !o.menuText);
-    fitBox("out-inner", "out-wrap", 0.3);
+    q(".out-text").hidden = !o.menuText;
+    q(".out-text").textContent = o.menuText || "";
+    q(".out-menu").hidden = !url && !o.menuText;
+    q(".out-wrap").classList.toggle("no-menu", !url && !o.menuText);
+    fitBox(q(".inner"), q(".out-wrap"), 0.3);
   }
   $("out-img").addEventListener("load", () => fitBox("out-inner", "out-wrap", 0.3));
+  window.outingSections = outingSections;
   window.renderOuting = renderOuting;
   window.upcomingOutings = upcomingOutings;
 
@@ -2743,6 +2759,7 @@
     next: () => show(index + 1),
     prev: () => show(index - 1),
     setSlides,
+    history: [],  // slides montrées (pour les tests)
     lock(on) { locked = on; on ? clearTimeout(timer) : show(index); },
     pause(on) { paused = on; document.body.classList.toggle("paused", on); on ? clearTimeout(timer) : show(index); }
   };
@@ -2769,16 +2786,20 @@
   function setSlides(config) {
     const list = config.filter(c => c.enabled && allSlides[c.id] && available(c.id));
     if (!list.length) list.push({ id: "dora", duration: 15 });
-    const key = list.map(c => `${c.id}:${c.duration}`).join();
+    // Resto d'équipe : une slide par resto prévu
+    const outingCount = Math.max(1, upcomingOutings(new Date()).length);
+    const entries = [];
+    list.forEach(c => (c.id === "outing" ? outingSections().slice(0, outingCount) : [allSlides[c.id]]).forEach(sec => entries.push({ sec, duration: c.duration })));
+    const key = list.map(c => `${c.id}${c.id === "outing" ? "x" + outingCount : ""}:${c.duration}`).join();
     if (key === slidesKey) return;
     slidesKey = key;
     const current = slides[index];
-    slides = list.map(c => allSlides[c.id]);
-    durations = list.map(c => (Number(c.duration) || 15) * 1000);
-    Object.keys(allSlides).forEach(id => {
-      if (slides.indexOf(allSlides[id]) === -1) {
-        allSlides[id].classList.remove("active");
-        allSlides[id].setAttribute("aria-hidden", "true");
+    slides = entries.map(e => e.sec);
+    durations = entries.map(e => (Number(e.duration) || 15) * 1000);
+    document.querySelectorAll(".slide").forEach(s => {
+      if (slides.indexOf(s) === -1) {
+        s.classList.remove("active");
+        s.setAttribute("aria-hidden", "true");
       }
     });
     progress.innerHTML = "";
@@ -2794,8 +2815,11 @@
   }
 
   function show(i) {
+    if (!slides.length) return;  // réglages pas encore chargés : rien à montrer
     const wasPhotos = $("gallery").parentNode.classList.contains("active");
     index = (i + slides.length) % slides.length;
+    deck.history.push(slides[index].dataset.id);
+    if (deck.history.length > 100) deck.history.shift();
     slides.forEach((s, k) => {
       s.classList.toggle("active", k === index);
       s.setAttribute("aria-hidden", k === index ? "false" : "true");
@@ -2838,7 +2862,9 @@
     else if (!paused && !locked) show(index);
   });
 
-  setSlides(store.DEFAULTS.slides);
+  // Sans données (mode « off ») : les slides par défaut tout de suite. Sinon on attend les réglages
+  // du dashboard, pour ne pas montrer une slide désactivée (Dora) le temps du chargement.
+  if (store.mode === "off") setSlides(store.DEFAULTS.slides);
 
   /* ---------- Données (Supabase ou démo), relues toutes les 20 s ---------- */
   /* ---------- Code d'accès ---------- */
@@ -2929,6 +2955,8 @@
     } catch (e) {
       // Réseau ou Supabase indisponible : on garde les dernières données affichées
       console.warn("MatDora : données indisponibles", e);
+      // Pas encore de réglages du tout : les slides sans données, sauf Dora
+      if (!slides.length) setSlides(store.DEFAULTS.slides.filter(s => s.id !== "dora"));
     }
   }
   window.refresh = refresh;

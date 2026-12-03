@@ -1292,6 +1292,25 @@
     localStorage.removeItem("matdora-demo");
   }
 
+  // Au chargement (ou rechargement auto), pas de slide Dora si elle est décochée dans le dashboard
+  async function testNoDoraOnLoad() {
+    const g = "chargement sans Dora";
+    localStorage.removeItem("matdora-demo");
+    const t0 = await load("../index.html#mock", 1280, 720);
+    const S = t0.contentWindow.MatDoraStore;
+    const conf = (await S.getSettings()).slides.map(x => Object.assign({}, x, { enabled: x.id !== "dora" }));
+    await S.saveSetting("slides", conf);
+    t0.remove();
+    const tv = await load("../index.html#mock", 1280, 720);
+    const tw = tv.contentWindow;
+    await waitFor(() => tw.deck.count > 0);
+    await sleep(300);
+    check(g, "Dora décochée : jamais affichée, même au chargement", tw.deck.history.indexOf("dora") === -1 && tw.deck.ids.indexOf("dora") === -1 && !tv.contentDocument.querySelector(".s-dora.active"), tw.deck.history.join());
+    check(g, "le diaporama démarre sur la première slide cochée", tw.deck.history[0] === tw.deck.ids[0] && tw.deck.ids[0] === "pause", tw.deck.history.join());
+    tv.remove();
+    localStorage.removeItem("matdora-demo");
+  }
+
   // Prochain resto d'équipe : le midi où on y va ensemble, avec le menu
   async function testOuting() {
     const g = "resto d'équipe";
@@ -1313,20 +1332,25 @@
       '{ id: "c", name: "Ancien resto", date: "2026-11-02", menuText: "x" }]; outKey = ""');
     const next = d => tw.upcomingOutings(at(d)).map(o => o.name).join();
     check(g, "le prochain d'abord, les passés ignorés", next("2026-11-06T10:00:00") === "Pizzeria Luigi,Le Japonais");
-    check(g, "le jour J : encore affiché à 13:59", next("2026-11-13T13:59:00").indexOf("Pizzeria Luigi") === 0);
-    check(g, "le jour J : plus affiché à 14:00, on passe au suivant", next("2026-11-13T14:00:00") === "Le Japonais");
+    check(g, "la veille : encore affiché (jusqu'à minuit)", next("2026-11-12T23:59:00").indexOf("Pizzeria Luigi") === 0);
+    check(g, "le jour du resto : plus affiché, on passe au suivant", next("2026-11-13T08:00:00") === "Le Japonais");
     check(g, "plus rien de prévu : pas de slide", next("2026-11-21T10:00:00") === "");
     tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "nom, date « à midi » et compte à rebours", txt("out-name").indexOf("Pizzeria Luigi") !== -1 && txt("out-name").indexOf("🍕") !== -1 && txt("out-when") === "Vendredi 13 novembre · à midi" && txt("out-in") === "dans 3 jours", txt("out-when") + " | " + txt("out-in"));
-    check(g, "adresse et resto suivant", txt("out-place") === "📍 3 rue Verte" && txt("out-then") === "Et ensuite : Le Japonais, vendredi 20 novembre");
+    check(g, "adresse", txt("out-place") === "📍 3 rue Verte" && !td.getElementById("out-then"));
+    // Une slide par resto prévu
+    const secs = () => [...td.querySelectorAll('.slide[data-id="outing"]')];
+    check(g, "deux restos prévus : deux slides, une par resto", secs().length === 2 && secs()[1].querySelector(".out-name").textContent.indexOf("Le Japonais") !== -1 && secs()[1].querySelector(".out-in").textContent === "dans 10 jours" && !secs()[1].querySelector("[id]"));
+    check(g, "deuxième slide : son menu en photo", !secs()[1].querySelector(".out-img").hidden && secs()[1].querySelector(".out-img").getAttribute("src") === "../img/1.jpg" && secs()[1].querySelector(".out-menu").hidden === false);
+    tw.renderOuting(at("2026-11-13T09:00:00"));
+    check(g, "le jour de la Pizzeria : plus qu'une slide (Le Japonais)", secs().length === 1 && txt("out-name").indexOf("Le Japonais") !== -1);
+    tw.eval('outKey = ""'); tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "menu en texte seul : pas d'image", td.getElementById("out-img").hidden && !td.getElementById("out-text").hidden);
     tw.renderOuting(at("2026-11-12T10:00:00"));
     check(g, "la veille : « C'est demain midi ! »", txt("out-in") === "C'est demain midi !");
-    tw.renderOuting(at("2026-11-13T11:00:00"));
-    check(g, "le jour J : « C'est ce midi ! »", txt("out-in") === "C'est ce midi ! 🎉");
     tw.renderOuting(at("2026-11-15T11:00:00"));
     await sleep(300);
-    check(g, "menu en photo seule : l'image, sans texte", !td.getElementById("out-img").hidden && td.getElementById("out-img").getAttribute("src") === "../img/1.jpg" && td.getElementById("out-text").hidden && td.getElementById("out-then").hidden);
+    check(g, "menu en photo seule : l'image, sans texte", !td.getElementById("out-img").hidden && td.getElementById("out-img").getAttribute("src") === "../img/1.jpg" && td.getElementById("out-text").hidden);
     tw.eval('outings = [{ id: "d", name: "Crêperie", date: "2026-11-13", menuText: "", menuImage: null }]; outKey = ""');
     tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "sans menu : pas de carte vide", td.getElementById("out-menu").hidden && td.getElementById("out-wrap").classList.contains("no-menu"));
@@ -2049,6 +2073,7 @@
       await testTeam();
       await testNews();
       await testOuting();
+      await testNoDoraOnLoad();
       await testGames();
       await testComeback();
       await testMuseum();
