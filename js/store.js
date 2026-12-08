@@ -73,6 +73,8 @@
     out.restoOutings = Array.isArray(out.restoOutings) ? out.restoOutings : [];
     // Nos créations : memes, montages… exposés comme dans un musée
     out.creations = Array.isArray(out.creations) ? out.creations : [];
+    // Temps passé devant chaque œuvre du musée, en secondes (4 à 60, 10 par défaut)
+    out.museumSeconds = Math.max(4, Math.min(60, Math.round(Number(out.museumSeconds)) || 10));
     // Resto fixe par jour de la semaine (ex. jeudi = Aloha Poke) : { 4: { restoId, reminder } }
     out.fixedLunch = out.fixedLunch && typeof out.fixedLunch === "object" && !Array.isArray(out.fixedLunch) ? out.fixedLunch : {};
     // Jeux de société : la liste (inDraw = dans le tirage au sort) et le jeu choisi pour un midi

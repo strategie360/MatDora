@@ -1358,6 +1358,12 @@
     tw.eval('outings = [{ id: "d", name: "Crêperie", date: "2026-11-13", menuText: "", menuImage: null }]; outKey = ""');
     tw.renderOuting(at("2026-11-10T10:00:00"));
     check(g, "sans menu : pas de carte vide", td.getElementById("out-menu").hidden && td.getElementById("out-wrap").classList.contains("no-menu"));
+    // Date facultative : « Date à confirmer », affiché jusqu'à ce qu'on le retire, après ceux qui ont une date
+    tw.eval('outings = [{ id: "x", name: "Le Mexicain", date: "", menuText: "" }, { id: "y", name: "Crêperie", date: "2026-11-13" }]; outKey = ""');
+    check(g, "sans date : affiché, après ceux qui ont une date, sans fin", tw.upcomingOutings(at("2026-11-10T10:00:00")).map(o => o.name).join() === "Crêperie,Le Mexicain" && tw.upcomingOutings(at("2027-06-01T10:00:00")).map(o => o.name).join() === "Le Mexicain");
+    tw.eval('outings = [{ id: "x", name: "Le Mexicain", date: "", menuText: "" }]; outKey = ""');
+    tw.renderOuting(at("2026-11-10T10:00:00"));
+    check(g, "sans date : « Date à confirmer », pas de compte à rebours", txt("out-when") === "📅 Date à confirmer" && td.getElementById("out-in").hidden);
 
     // Menu très long, ou photo et texte ensemble : tout tient à l'écran
     const longMenu = Array.from({ length: 30 }, (_, k) => `Plat n°${k + 1} : un nom de plat assez long avec sa garniture`).join("\n");
@@ -1383,6 +1389,17 @@
     const rows = () => [...ad.querySelectorAll("#outing-list .row")];
     check(g, "dashboard : onglet Resto d'équipe, avec l'exemple à l'écran", !ad.getElementById("tab-outings").hidden && rows().length === 1 && !!rows()[0].querySelector(".badge.now"));
     check(g, "dashboard : suggestions tirées de la liste des restos", ad.querySelectorAll("#outing-restos option").length >= 3);
+    // Sans date : accepté
+    ad.getElementById("outing-name").value = "Le Mexicain";
+    ad.getElementById("outing-date").value = "";
+    ad.getElementById("outing-name").dispatchEvent(new aw.Event("input"));
+    check(g, "dashboard : date facultative, aperçu « date à confirmer »", !ad.getElementById("outing-date").required && /Le Mexicain, date à confirmer/.test(ad.getElementById("outing-preview").textContent), ad.getElementById("outing-preview").textContent);
+    ad.getElementById("outing-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => rows().length === 2);
+    check(g, "dashboard : resto sans date enregistré, « date à confirmer »", rows().some(r => r.textContent.indexOf("Le Mexicain") !== -1 && r.textContent.indexOf("date à confirmer") !== -1));
+    const mexRow = rows().filter(r => r.textContent.indexOf("Le Mexicain") !== -1)[0];
+    mexRow.querySelector(".btn.danger").click(); mexRow.querySelector(".btn.danger").click();
+    await waitFor(() => rows().length === 1);
     const day = tw.MatDoraStore.addDays(tw.MatDoraStore.today(), 1);
     ad.getElementById("outing-name").value = "Pizzeria Luigi";
     ad.getElementById("outing-date").value = day;
@@ -1684,7 +1701,9 @@
     check(g, "démo : la slide est là, juste après les photos", tw.deck.ids.indexOf("creations") === tw.deck.ids.indexOf("photos") + 1);
     check(g, "3 œuvres : les 3 dans la galerie, une au centre", arts().length === 3 && td.querySelectorAll("#museum-hall .artwork.center").length === 1);
     check(g, "cadre doré, passe-partout et cartel", !!center().querySelector(".art-frame .art-mat img") && /Exemple/.test(center().querySelector(".cartel b").textContent));
-    check(g, "côtés : de biais (rotateY), en retrait", arts().filter(a => !a.classList.contains("center")).every(a => /rotateY\((-)?42deg\)/.test(a.style.transform) && /translateZ\(-300px\)/.test(a.style.transform)));
+    check(g, "côtés : de biais (rotateY), en retrait et plus sombres", arts().filter(a => !a.classList.contains("center")).every(a => /rotateY\((-)?35deg\)/.test(a.style.transform) && /translateZ\(-500px\)/.test(a.style.transform) && Number(a.style.opacity) <= .6));
+    check(g, "temps par œuvre : 10 s par défaut, la slide dure au moins 3 œuvres", tw.MatDoraStore.withDefaults(null).museumSeconds === 10 && tw.deck.durations[tw.deck.ids.indexOf("creations")] === 30000, String(tw.deck.durations[tw.deck.ids.indexOf("creations")]));
+    check(g, "temps par œuvre : entre 4 et 60 s", tw.MatDoraStore.withDefaults({ museumSeconds: 1 }).museumSeconds === 4 && tw.MatDoraStore.withDefaults({ museumSeconds: 600 }).museumSeconds === 60);
     const firstCenter = center().querySelector(".cartel b").textContent;
     check(g, "on avance d'une œuvre", tw.museumStep() && center().querySelector(".cartel b").textContent !== firstCenter);
     tw.eval('creations = ' + JSON.stringify(Array.from({ length: 8 }, (_, k) => ({ id: "m" + k, url: "../img/" + (1 + k % 3) + ".jpg?" + k, title: k === 2 ? "" : "Œuvre " + k, author: k === 1 ? "Hugo" : "", created: "2026-11-0" + (k + 1) + "T10:00:00Z" }))) + '; museumPos = 0');
@@ -1698,7 +1717,7 @@
     tw.eval('creations[0].title = "Œuvre 0"; creations[0].author = ""; museumKey = ""'); tw.renderMuseum();
     await sleep(400);
     const cimg = center().querySelector("img");
-    check(g, "œuvres en grand : agrandies pour remplir la galerie", cimg.getBoundingClientRect().height >= tw.innerHeight * 0.55 || cimg.getBoundingClientRect().width >= tw.innerWidth * 0.5, `${Math.round(cimg.getBoundingClientRect().width)}×${Math.round(cimg.getBoundingClientRect().height)} dans ${tw.innerWidth}×${tw.innerHeight}`);
+    check(g, "œuvres en grand : agrandies pour remplir la galerie", cimg.getBoundingClientRect().height >= tw.innerHeight * 0.62 || cimg.getBoundingClientRect().width >= tw.innerWidth * 0.6, `${Math.round(cimg.getBoundingClientRect().width)}×${Math.round(cimg.getBoundingClientRect().height)} dans ${tw.innerWidth}×${tw.innerHeight}`);
     check(g, "œuvres en grand : proportions gardées", Math.abs(cimg.clientWidth / cimg.clientHeight - cimg.naturalWidth / cimg.naturalHeight) < 0.03);
     const seen = new Set();
     for (let k = 0; k < 10; k++) { seen.add(center().querySelector("img").getAttribute("src")); tw.museumStep(); }
@@ -1730,6 +1749,12 @@
     await adminLogin(aw, ad);
     const rows = () => [...ad.querySelectorAll("#creation-list .row")];
     check(g, "dashboard : onglet Créations, 3 œuvres", !ad.getElementById("tab-creations").hidden && rows().length === 3);
+    check(g, "dashboard : temps devant chaque œuvre, 10 s", ad.getElementById("museum-seconds").value === "10");
+    ad.getElementById("museum-seconds").value = "15";
+    ad.getElementById("museum-form").dispatchEvent(new aw.Event("submit", { cancelable: true }));
+    await waitFor(() => ad.getElementById("toast").textContent === "15 secondes devant chaque œuvre.");
+    await tw2.refresh();
+    check(g, "dashboard → écran : 15 s par œuvre, slide de 45 s", (await tw2.MatDoraStore.getSettings()).museumSeconds === 15 && tw2.deck.durations[tw2.deck.ids.indexOf("creations")] === 45000, String(tw2.deck.durations[tw2.deck.ids.indexOf("creations")]));
     const c = document.createElement("canvas");
     c.width = 400; c.height = 300;
     c.getContext("2d").fillRect(0, 0, 400, 300);

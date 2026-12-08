@@ -509,6 +509,13 @@
         <button class="btn" type="button" id="creation-cancel" hidden>Annuler la modification</button>
       </div>
     </form>
+    <form class="team-form" id="museum-form">
+      <div class="team-fields">
+        <div class="field grow-field"><label for="museum-seconds">Temps devant chaque œuvre, en secondes <span class="hint">(4 à 60 ; la slide dure au moins le temps de 3 œuvres)</span></label>
+          <input id="museum-seconds" type="number" min="4" max="60" step="1" required></div>
+        <div class="field"><span class="label-spacer" aria-hidden="true">&nbsp;</span><button class="btn primary" type="submit">Enregistrer</button></div>
+      </div>
+    </form>
     <h3 class="list-title">Œuvres exposées</h3>
     <div id="creation-list"></div>
     <p class="empty" id="creation-empty" hidden>Aucune création pour l'instant : la slide ne s'affiche pas.</p>
@@ -598,7 +605,7 @@
       <h3 id="outing-form-title">Ajouter un resto d'équipe</h3>
       <div class="team-fields">
         <div class="field grow-field"><label for="outing-name">Resto</label><input id="outing-name" maxlength="80" list="outing-restos" placeholder="Ex. Le Bistrot du coin" required></div>
-        <div class="field"><label for="outing-date">Le midi du</label><input id="outing-date" type="date" required></div>
+        <div class="field"><label for="outing-date">Le midi du <span class="hint">(facultatif)</span></label><input id="outing-date" type="date"></div>
       </div>
       <div class="field"><label for="outing-place">Adresse <span class="hint">(facultatif)</span></label><input id="outing-place" maxlength="160" placeholder="Ex. 12 rue de la Paix"></div>
       <div class="field">
@@ -1587,14 +1594,14 @@
   function outingPreview() {
     const name = $("outing-name").value.trim() || "…", d = $("outing-date").value;
     const hasMenu = outingPhoto || $("outing-photo").files.length || $("outing-text").value.trim();
-    $("outing-preview").textContent = `Sur l'écran : ${store.foodEmoji(name)} ${name}${d ? `, ${longDate(d)} à midi` : ""}${hasMenu ? ", avec le menu" : " (sans menu)"} · affiché jusqu'à la fin du jour J`;
+    $("outing-preview").textContent = `Sur l'écran : ${store.foodEmoji(name)} ${name}${d ? `, ${longDate(d)} à midi` : ", date à confirmer"}${hasMenu ? ", avec le menu" : " (sans menu)"} · ${d ? "affiché jusqu'à la fin du jour J" : "affiché jusqu'à ce que tu le retires"}`;
   }
   ["outing-name", "outing-date", "outing-text", "outing-photo"].forEach(id => { $(id).addEventListener("input", outingPreview); $(id).addEventListener("change", outingPreview); });
   function renderOutings() {
     const t = store.today(), now = new Date();
     const list = $("outing-list");
     list.innerHTML = "";
-    const items = settings.restoOutings.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const items = settings.restoOutings.slice().sort((a, b) => (b.date || "9999").localeCompare(a.date || "9999"));
 
     $("outing-empty").hidden = items.length > 0;
     items.forEach(o => {
@@ -1604,9 +1611,9 @@
       name.className = "grow";
       if (o.menuImage) { const img = document.createElement("img"); img.className = "thumb"; img.src = o.menuImage; img.alt = ""; name.appendChild(img); }
       name.appendChild(document.createTextNode(`${store.foodEmoji(o.name)} ${o.name}`));
-      name.appendChild(o.date > t ? badge("now", "à l'écran") : o.date === t ? badge("now", "à l'écran · c'est aujourd'hui") : badge("done", "passé"));
+      name.appendChild(!o.date ? badge("now", "à l'écran · date à confirmer") : o.date > t ? badge("now", "à l'écran") : o.date === t ? badge("now", "à l'écran · c'est aujourd'hui") : badge("done", "passé"));
       const small = document.createElement("small");
-      small.textContent = `${longDate(o.date)} · ${o.menuImage && o.menuText ? "menu en photo et en texte" : o.menuImage ? "menu en photo" : o.menuText ? "menu en texte" : "pas de menu"}`;
+      small.textContent = `${o.date ? longDate(o.date) : "date à confirmer"} · ${o.menuImage && o.menuText ? "menu en photo et en texte" : o.menuImage ? "menu en photo" : o.menuText ? "menu en texte" : "pas de menu"}`;
       name.appendChild(small);
       row.appendChild(name);
       row.appendChild(rowButtons(() => editOuting(o), () => attempt(async () => {
@@ -1623,7 +1630,7 @@
   function editOuting(o) {
     editingOuting = o.id;
     $("outing-name").value = o.name;
-    $("outing-date").value = o.date;
+    $("outing-date").value = o.date || "";
     $("outing-place").value = o.place || "";
     $("outing-text").value = o.menuText || "";
     outingPhoto = o.menuImage ? { url: o.menuImage, path: o.menuPath || "" } : null;
@@ -1659,7 +1666,7 @@
   $("outing-form").addEventListener("submit", e => {
     e.preventDefault();
     const name = $("outing-name").value.trim().replace(/\s+/g, " "), date = $("outing-date").value;
-    if (!name || !date) { toast("Indique le resto et la date.", true); return; }
+    if (!name) { toast("Indique le resto.", true); return; }
     const wasEditing = editingOuting;
     attempt(async () => {
       const before = wasEditing ? settings.restoOutings.filter(x => x.id === wasEditing)[0] : null;
@@ -1883,6 +1890,12 @@
     $("creation-form").classList.remove("is-editing");
   }
   $("creation-cancel").addEventListener("click", stopEditCreation);
+  $("museum-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = Math.round(Number($("museum-seconds").value));
+    if (!(n >= 4 && n <= 60)) { toast("Choisis un temps entre 4 et 60 secondes.", true); return; }
+    attempt(async () => { await store.saveSetting("museumSeconds", n); settings.museumSeconds = n; }, `${n} secondes devant chaque œuvre.`);
+  });
   $("creation-form").addEventListener("submit", async e => {
     e.preventDefault();
     const files = [...$("creation-files").files], title = $("creation-title").value.trim(), author = $("creation-author").value.trim();
@@ -1980,6 +1993,7 @@
     $("who-name").textContent = who.username;
     const ok = await attempt(async () => { settings = await store.getSettings(); });
     renderSlides(); renderPauses(); renderHappiness(); renderTeam(); renderOutings(); renderGamesTab(); renderCreations();
+    $("museum-seconds").value = settings.museumSeconds;
     if (ok) await Promise.all([attempt(loadPhotos), attempt(loadLunch), attempt(loadAccess)]);
     if (!timerStarted) {
       timerStarted = true;

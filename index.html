@@ -2546,14 +2546,15 @@
   // les voisines de biais sur les côtés. Une œuvre de plus toutes les 4,5 s, seulement quand la
   // slide est à l'écran ; la promenade reprend où elle s'était arrêtée. Sur Silk : fondu simple.
   let creations = [], museumPos = 0, museumEls = {}, museumKey = "";
-  const STEP_VW = 46;
+  const STEP_VW = 72;
   function museumRange(n) { const w = Math.min(n, 5), a = Math.floor((w - 1) / 2); return [-a, w - 1 - a]; }
   function artStyle(el, k, lo, hi) {
     const a = Math.abs(k), simple = document.documentElement.classList.contains("simple");
     const visible = k >= lo && k <= hi;
     el.style.transform = simple ? "translate(-50%, -50%)"
-      : `translate(-50%, -50%) translateX(${k * STEP_VW}vw) translateZ(${-a * 300}px) rotateY(${k === 0 ? 0 : k < 0 ? 42 : -42}deg)`;
-    el.style.opacity = !visible ? 0 : simple ? (k === 0 ? 1 : 0) : k === 0 ? 1 : a === 1 ? .85 : .5;
+      : `translate(-50%, -50%) translateX(${k * STEP_VW}vw) translateZ(${-a * 500}px) rotateY(${k === 0 ? 0 : k < 0 ? 35 : -35}deg)`;
+    // Les voisines restent en retrait et plus sombres : on lit celle du centre
+    el.style.opacity = !visible ? 0 : simple ? (k === 0 ? 1 : 0) : k === 0 ? 1 : a === 1 ? .6 : .3;
     el.style.zIndex = 20 - a;
     el.classList.toggle("center", k === 0);
   }
@@ -2574,7 +2575,7 @@
   // Taille de l'œuvre : la plus grande possible dans la galerie (même une petite image est agrandie)
   function fitArt(img, hasCartel) {
     const nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, portrait = innerWidth < innerHeight;
-    const maxW = innerWidth * (portrait ? .84 : .54), maxH = innerHeight * (portrait ? .5 : hasCartel ? .6 : .7);
+    const maxW = innerWidth * (portrait ? .9 : .64), maxH = innerHeight * (portrait ? .56 : hasCartel ? .66 : .74);
     const k = Math.min(maxW / nw, maxH / nh);
     img.style.maxWidth = img.style.maxHeight = "none";
     img.style.width = Math.round(nw * k) + "px";
@@ -2619,7 +2620,17 @@
   window.museumStep = museumStep;
   window.museumShown = museumShown;
   window.autoMuseum = true;  // les tests le coupent
-  setInterval(() => { if (window.autoMuseum && museumShown()) museumStep(); }, 4500);
+  // Une œuvre de plus toutes les museumSeconds (réglé dans le dashboard, 10 s par défaut) ;
+  // le minuteur repart de zéro quand la slide arrive, pour laisser le temps de voir la première
+  let museumSeconds = 10, museumTimer = null;
+  function startMuseumTimer() {
+    clearInterval(museumTimer);
+    museumTimer = setInterval(() => { if (window.autoMuseum && museumShown()) museumStep(); }, museumSeconds * 1000);
+  }
+  startMuseumTimer();
+  // Durée de la slide : au moins 3 œuvres par passage (ou toutes s'il y en a moins)
+  function museumDuration(configured) { return Math.max(Number(configured) || 15, museumSeconds * Math.min(Math.max(creations.length, 1), 3)); }
+  window.startMuseumTimer = startMuseumTimer;
   window.departed = departed;
 
   /* ---------- Jeux de société (12h – 14h) ---------- */
@@ -2675,7 +2686,8 @@
   let outings = [];
   function upcomingOutings(now) {
     const t = store.today(now);
-    return outings.filter(o => o.name && o.date && o.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+    // Sans date (« date à confirmer ») : affiché jusqu'à ce qu'on le retire, après ceux qui ont une date
+    return outings.filter(o => o.name && (!o.date || o.date >= t)).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   }
   // La première slide est celle de la page ; les suivantes en sont des copies (sans id)
   let outingClones = [];
@@ -2706,10 +2718,11 @@
   function fillOuting(sec, o, t) {
     const q = c => sec.querySelector(c);
     const long = d => { const w = new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return w.charAt(0).toUpperCase() + w.slice(1); };
-    const days = Math.round((new Date(o.date + "T12:00:00") - new Date(t + "T12:00:00")) / 86400000);
+    const days = o.date ? Math.round((new Date(o.date + "T12:00:00") - new Date(t + "T12:00:00")) / 86400000) : null;
     q(".out-name").textContent = `${store.foodEmoji(o.name)} ${o.name}`;
-    q(".out-when").textContent = `${long(o.date)} · à midi`;
-    q(".out-in").textContent = days === 0 ? "C'est ce midi ! 🎉" : days === 1 ? "C'est demain midi !" : `dans ${days} jours`;
+    q(".out-when").textContent = o.date ? `${long(o.date)} · à midi` : "📅 Date à confirmer";
+    q(".out-in").hidden = days === null;
+    q(".out-in").textContent = days === null ? "" : days === 0 ? "C'est ce midi ! 🎉" : days === 1 ? "C'est demain midi !" : `dans ${days} jours`;
     q(".out-place").hidden = !o.place;
     q(".out-place").textContent = o.place ? `📍 ${o.place}` : "";
     const img = q(".out-img"), url = o.menuImage || "";
@@ -2766,6 +2779,7 @@
     get index() { return index; },
     get count() { return slides.length; },
     get ids() { return slides.map(s => s.dataset.id); },
+    get durations() { return durations.slice(); },
     show,
     next: () => show(index + 1),
     prev: () => show(index - 1),
@@ -2800,8 +2814,9 @@
     // Resto d'équipe : une slide par resto prévu
     const outingCount = Math.max(1, upcomingOutings(new Date()).length);
     const entries = [];
-    list.forEach(c => (c.id === "outing" ? outingSections().slice(0, outingCount) : [allSlides[c.id]]).forEach(sec => entries.push({ sec, duration: c.duration })));
-    const key = list.map(c => `${c.id}${c.id === "outing" ? "x" + outingCount : ""}:${c.duration}`).join();
+    const dur = c => c.id === "creations" ? museumDuration(c.duration) : c.duration;
+    list.forEach(c => (c.id === "outing" ? outingSections().slice(0, outingCount) : [allSlides[c.id]]).forEach(sec => entries.push({ sec, duration: dur(c) })));
+    const key = list.map(c => `${c.id}${c.id === "outing" ? "x" + outingCount : ""}:${dur(c)}`).join();
     if (key === slidesKey) return;
     slidesKey = key;
     const current = slides[index];
@@ -2828,6 +2843,7 @@
   function show(i) {
     if (!slides.length) return;  // réglages pas encore chargés : rien à montrer
     const wasPhotos = $("gallery").parentNode.classList.contains("active");
+    const wasMuseum = $("museum-hall").parentNode.classList.contains("active");
     index = (i + slides.length) % slides.length;
     deck.history.push(slides[index].dataset.id);
     if (deck.history.length > 100) deck.history.shift();
@@ -2847,6 +2863,8 @@
     document.body.dataset.tone = slides[index].dataset.tone || "light";
     // Retour sur la slide Photos : la table repart de zéro
     if (!wasPhotos && slides[index].dataset.id === "photos") resetGallery();
+    // Arrivée sur le musée : le temps de la première œuvre repart de zéro
+    if (!wasMuseum && slides[index].dataset.id === "creations") startMuseumTimer();
     clearTimeout(timer);
     if (!paused && !locked) timer = setTimeout(deck.next, ms);
   }
@@ -2942,6 +2960,7 @@
       backDays = settings.backDays;
       teamNews = settings.teamNews;
       creations = settings.creations.slice().sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+      if (settings.museumSeconds !== museumSeconds) { museumSeconds = settings.museumSeconds; startMuseumTimer(); }
       renderMuseum();
       renderComeback();
       outings = settings.restoOutings;
